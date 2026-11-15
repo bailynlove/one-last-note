@@ -30,6 +30,7 @@ import {
   updateKnowledgeBaseAction,
 } from '../actions';
 import { deleteKnowledgeBaseAction, restoreAssociationAction } from '../lifecycle-actions';
+import { KnowledgeBaseNav } from './KnowledgeBaseNav';
 
 export const dynamic = 'force-dynamic';
 
@@ -124,60 +125,7 @@ export default async function KnowledgeBasePage({
       </div>
 
       <div className={styles.layout}>
-        <aside className={styles.sidebar}>
-          <p className={styles.sidebarHeading}>This Knowledge Base</p>
-          <ul className={styles.kbList}>
-            <li>
-              <a
-                className={`${styles.kbLink} ${styles.kbLinkActive}`}
-                href={`/knowledge-bases/${id}`}
-              >
-                Overview
-              </a>
-            </li>
-            <li>
-              <a className={styles.kbLink} href={`/knowledge-bases/${id}#notes`}>
-                Notes
-              </a>
-            </li>
-            <li>
-              <a className={styles.kbLink} href={`/knowledge-bases/${id}/relations`}>
-                Relations
-              </a>
-            </li>
-            <li>
-              <a className={styles.kbLink} href={`/knowledge-bases/${id}#members`}>
-                Members
-              </a>
-            </li>
-            <li>
-              <a className={styles.kbLink} href={`/knowledge-bases/${id}/extensions`}>
-                App Extensions
-              </a>
-            </li>
-            {canManage ? (
-              <li>
-                <a className={styles.kbLink} href={`/knowledge-bases/${id}#invitations`}>
-                  Invitations
-                </a>
-              </li>
-            ) : null}
-            {canManage ? (
-              <li>
-                <a className={styles.kbLink} href={`/knowledge-bases/${id}#trash`}>
-                  Trash
-                </a>
-              </li>
-            ) : null}
-            {isOwner ? (
-              <li>
-                <a className={styles.kbLink} href={`/knowledge-bases/${id}#join-links`}>
-                  Join links
-                </a>
-              </li>
-            ) : null}
-          </ul>
-        </aside>
+        <KnowledgeBaseNav id={id} role={knowledgeBase.role} active="overview" />
 
         <section className={styles.main}>
           <h1 className={styles.heading}>{knowledgeBase.name}</h1>

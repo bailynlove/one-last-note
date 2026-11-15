@@ -9,18 +9,20 @@ import { readSessionToken } from '../../lib/session';
 export async function capturePageAction(form: FormData): Promise<void> {
   const knowledgeBaseId = String(form.get('knowledgeBaseId') ?? '');
   const url = String(form.get('url') ?? '').trim();
+  const requested = String(form.get('returnTo') ?? '');
+  const back = requested.startsWith('/knowledge-bases/')
+    ? requested
+    : `/knowledge-bases/${knowledgeBaseId}`;
   const token = await readSessionToken();
   if (!token) {
     redirect(`/login?next=${encodeURIComponent(`/knowledge-bases/${knowledgeBaseId}`)}`);
   }
   if (!url) {
-    redirect(
-      `/knowledge-bases/${knowledgeBaseId}?error=${encodeURIComponent('Enter a page URL.')}`,
-    );
+    redirect(`${back}?error=${encodeURIComponent('Enter a page URL.')}`);
   }
   const result = await startCapture(token, knowledgeBaseId, url, randomUUID());
   if (!result.ok) {
-    redirect(`/knowledge-bases/${knowledgeBaseId}?error=${encodeURIComponent(result.detail)}`);
+    redirect(`${back}?error=${encodeURIComponent(result.detail)}`);
   }
   revalidatePath(`/knowledge-bases/${knowledgeBaseId}`);
   redirect(`/captures/${result.attempt.id}`);

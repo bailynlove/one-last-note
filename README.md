@@ -47,6 +47,10 @@ without requiring credentials. Deployed environments use Cloudflare R2.
 | `pnpm smoke` | Boots all three apps and checks health, readiness, and the status page |
 | `pnpm services:down` | Stops local backing services |
 
+The migration test starts by dropping the `public` and `drizzle` schemas, so it only runs when
+`DESTRUCTIVE_DB_TESTS=1` is set. Point `DATABASE_URL` at a scratch database before enabling it;
+otherwise that test is skipped and your development data is left alone.
+
 Integration tests and the smoke test expect `.env` (or the same variables in the environment), running
 backing services, and an initialized database and bucket (`pnpm db:migrate && pnpm storage:init`).
 

@@ -50,6 +50,7 @@ jobs:
     env:
       NODE_ENV: test
       LOG_LEVEL: info
+      DESTRUCTIVE_DB_TESTS: "1"
       DATABASE_URL: postgresql://one_last_note:one_last_note@localhost:5432/one_last_note
       REDIS_URL: redis://localhost:6379
       S3_ENDPOINT: http://localhost:9090

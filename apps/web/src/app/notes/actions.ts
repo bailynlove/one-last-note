@@ -14,22 +14,28 @@ function errorUrl(path: string, detail: string): string {
   return `${path}?error=${encodeURIComponent(detail)}`;
 }
 
+function returnPath(form: FormData, fallback: string): string {
+  const value = text(form, 'returnTo');
+  return value.startsWith('/knowledge-bases/') ? value : fallback;
+}
+
 export async function uploadNoteAction(form: FormData): Promise<void> {
   const knowledgeBaseId = text(form, 'knowledgeBaseId');
+  const back = returnPath(form, `/knowledge-bases/${knowledgeBaseId}#notes`);
   const file = form.get('file');
   const token = await readSessionToken();
   if (!token) {
     redirect(`/login?next=${encodeURIComponent(`/knowledge-bases/${knowledgeBaseId}`)}`);
   }
   if (!(file instanceof File) || file.size === 0) {
-    redirect(errorUrl(`/knowledge-bases/${knowledgeBaseId}`, 'Choose a file to upload.'));
+    redirect(errorUrl(back, 'Choose a file to upload.'));
   }
   const result = await uploadNote(token, knowledgeBaseId, file, text(form, 'title'));
   if (!result.ok) {
-    redirect(errorUrl(`/knowledge-bases/${knowledgeBaseId}`, result.detail));
+    redirect(errorUrl(back, result.detail));
   }
   revalidatePath(`/knowledge-bases/${knowledgeBaseId}`);
-  redirect(`/knowledge-bases/${knowledgeBaseId}#notes`);
+  redirect(back);
 }
 
 export async function replaceNoteAction(form: FormData): Promise<void> {
