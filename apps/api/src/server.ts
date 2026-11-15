@@ -10,6 +10,7 @@ import {
   KnowledgeBaseService,
   LifecycleService,
   NoteService,
+  PasswordAuthService,
   RelationService,
 } from '@oln/application';
 import { loadServerConfig } from '@oln/config';
@@ -42,6 +43,7 @@ import {
   createMetrics,
   createNoteRevisionQueue,
   createNoteStore,
+  createPasswordAuthStore,
   createRateLimitCounter,
   createRedis,
   createRelationStore,
@@ -92,15 +94,24 @@ const google =
         redirectUri: new URL(GOOGLE_CALLBACK_PATH, config.WEB_APP_URL).toString(),
       })
     : undefined;
+const authEmail = createMagicLinkEmailSender({
+  apiKey: config.RESEND_API_KEY,
+  from: config.AUTH_EMAIL_FROM,
+  logger,
+});
 const auth = new AuthService({
   store: createAuthStore(database),
-  email: createMagicLinkEmailSender({
-    apiKey: config.RESEND_API_KEY,
-    from: config.AUTH_EMAIL_FROM,
-    logger,
-  }),
+  email: authEmail,
   throttle: createAuthThrottle(redis),
   google,
+  webAppUrl: config.WEB_APP_URL,
+  logger,
+});
+const passwordAuth = new PasswordAuthService({
+  store: createPasswordAuthStore(database),
+  email: authEmail,
+  throttle: createAuthThrottle(redis),
+  sessions: auth,
   webAppUrl: config.WEB_APP_URL,
   logger,
 });
@@ -190,6 +201,7 @@ metrics.addCollector(() => {
 const app = buildApi({
   logger,
   auth,
+  passwordAuth,
   knowledgeBases,
   lifecycle,
   notes,

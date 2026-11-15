@@ -200,10 +200,10 @@
   align-items: center;
   justify-content: center;
   width: fit-content;
-  border: 1px solid var(--text);
-  border-radius: 8px;
-  background: var(--text);
-  color: var(--background);
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--surface);
   cursor: pointer;
   font: inherit;
   font-size: 0.9375rem;

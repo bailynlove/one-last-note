@@ -111,6 +111,21 @@ export {
   UploadValidationError,
 } from './notes';
 export {
+  EMAIL_VERIFICATION_TTL_MS,
+  PASSWORD_ACTION_THROTTLE_LIMIT,
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+  PASSWORD_RESET_TTL_MS,
+  type PasswordAccount,
+  PasswordAuthService,
+  type PasswordAuthServiceOptions,
+  type PasswordAuthStore,
+  type PasswordEmailSender,
+  type PasswordSessionIssuer,
+  type PasswordThrottle,
+  type PasswordTokenPurpose,
+} from './password-auth';
+export {
   CheckReadiness,
   type Probe,
   type ReadinessChecker,

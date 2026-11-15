@@ -1,6 +1,6 @@
 import type { AuthStore, GoogleIdentity, SessionContext } from '@oln/application';
 import { normalizeEmail, type User } from '@oln/domain';
-import { and, eq, gt, isNull } from 'drizzle-orm';
+import { and, eq, gt, isNull, sql } from 'drizzle-orm';
 import type { Database } from '../db/client';
 import { authIdentities, magicLinkTokens, sessions, users } from '../db/schema';
 
@@ -31,7 +31,10 @@ export function createAuthStore(database: Database): AuthStore {
         })
         .onConflictDoUpdate({
           target: users.email,
-          set: { updatedAt: now },
+          set: {
+            updatedAt: now,
+            emailVerifiedAt: sql`coalesce(${users.emailVerifiedAt}, ${now})`,
+          },
         })
         .returning();
 
@@ -73,7 +76,10 @@ export function createAuthStore(database: Database): AuthStore {
           })
           .onConflictDoUpdate({
             target: users.email,
-            set: { updatedAt: now },
+            set: {
+              updatedAt: now,
+              emailVerifiedAt: sql`coalesce(${users.emailVerifiedAt}, ${now})`,
+            },
           })
           .returning();
 

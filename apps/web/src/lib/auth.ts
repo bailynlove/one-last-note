@@ -160,3 +160,107 @@ export async function revokeSession(token: string): Promise<void> {
     // Local sign-out should still clear the browser cookie if the API is unavailable.
   }
 }
+
+export type PasswordActionResult = 'success' | 'rate_limited' | 'failed';
+export type PasswordLoginResult =
+  | { status: 'success'; session: AuthSession }
+  | { status: 'invalid' | 'unverified' | 'rate_limited' | 'failed' };
+
+async function passwordAction(
+  path: string,
+  body: object,
+  forwardedFor?: string | null,
+): Promise<PasswordActionResult> {
+  try {
+    const response = await authRequest(
+      path,
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      },
+      forwardedFor,
+    );
+
+    if (response.ok) {
+      return 'success';
+    }
+
+    return response.status === 429 ? 'rate_limited' : 'failed';
+  } catch {
+    return 'failed';
+  }
+}
+
+export async function registerPassword(
+  email: string,
+  password: string,
+  forwardedFor?: string | null,
+): Promise<PasswordActionResult> {
+  return passwordAction('/auth/password/register', { email, password }, forwardedFor);
+}
+
+export async function requestPasswordVerification(
+  email: string,
+  forwardedFor?: string | null,
+): Promise<PasswordActionResult> {
+  return passwordAction('/auth/password/verify/request', { email }, forwardedFor);
+}
+
+export async function verifyPasswordEmail(
+  token: string,
+  forwardedFor?: string | null,
+): Promise<PasswordActionResult> {
+  return passwordAction('/auth/password/verify', { token }, forwardedFor);
+}
+
+export async function requestPasswordReset(
+  email: string,
+  forwardedFor?: string | null,
+): Promise<PasswordActionResult> {
+  return passwordAction('/auth/password/reset/request', { email }, forwardedFor);
+}
+
+export async function resetPassword(
+  token: string,
+  password: string,
+  forwardedFor?: string | null,
+): Promise<PasswordActionResult> {
+  return passwordAction('/auth/password/reset', { token, password }, forwardedFor);
+}
+
+export async function loginWithPassword(
+  email: string,
+  password: string,
+  forwardedFor?: string | null,
+): Promise<PasswordLoginResult> {
+  try {
+    const response = await authRequest(
+      '/auth/password/login',
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      },
+      forwardedFor,
+    );
+
+    if (response.ok) {
+      const session = readSession(await response.json());
+      return session ? { status: 'success', session } : { status: 'failed' };
+    }
+
+    if (response.status === 401) {
+      return { status: 'invalid' };
+    }
+    if (response.status === 403) {
+      return { status: 'unverified' };
+    }
+    if (response.status === 429) {
+      return { status: 'rate_limited' };
+    }
+    return { status: 'failed' };
+  } catch {
+    return { status: 'failed' };
+  }
+}

@@ -1,6 +1,6 @@
 .graphWrap {
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-radius: 10px;
   background: var(--surface);
   overflow: hidden;
 }

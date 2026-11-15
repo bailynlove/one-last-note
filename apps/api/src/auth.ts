@@ -1,5 +1,5 @@
 import { timingSafeEqual } from 'node:crypto';
-import type { AuthService } from '@oln/application';
+import type { AuthService, PasswordAuthService } from '@oln/application';
 import { AppError } from '@oln/application';
 import { SESSION_COOKIE_NAME } from '@oln/domain';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
@@ -8,6 +8,14 @@ import { z } from 'zod';
 const emailBody = z.object({ email: z.email() });
 const tokenBody = z.object({ token: z.string().min(1).max(500) });
 const codeBody = z.object({ code: z.string().min(1).max(4_096) });
+const passwordBody = z.object({
+  email: z.email(),
+  password: z.string().min(1).max(128),
+});
+const passwordTokenBody = z.object({
+  token: z.string().min(1).max(500),
+  password: z.string().min(1).max(128),
+});
 
 function sameSecret(left: string, right: string): boolean {
   const a = Buffer.from(left);
@@ -133,5 +141,50 @@ export function registerAuthRoutes(
       ip: clientIp(request, proxySecret),
       userAgent: request.headers['user-agent'] ?? null,
     });
+  });
+}
+
+export function registerPasswordAuthRoutes(
+  app: FastifyInstance,
+  passwordAuth: PasswordAuthService,
+  proxySecret?: string,
+): void {
+  app.post('/auth/password/register', async (request, reply) => {
+    const body = parseBody(passwordBody, request.body);
+    await passwordAuth.register({ ...body, ip: clientIp(request, proxySecret) });
+    reply.status(202).send({ status: 'sent' });
+  });
+
+  app.post('/auth/password/verify/request', async (request, reply) => {
+    const { email } = parseBody(emailBody, request.body);
+    await passwordAuth.resendVerification({ email, ip: clientIp(request, proxySecret) });
+    reply.status(202).send({ status: 'sent' });
+  });
+
+  app.post('/auth/password/verify', async (request) => {
+    const { token } = parseBody(tokenBody, request.body);
+    await passwordAuth.verifyEmail({ token, ip: clientIp(request, proxySecret) });
+    return { verified: true };
+  });
+
+  app.post('/auth/password/login', async (request) => {
+    const body = parseBody(passwordBody, request.body);
+    return passwordAuth.login({
+      ...body,
+      ip: clientIp(request, proxySecret),
+      userAgent: request.headers['user-agent'] ?? null,
+    });
+  });
+
+  app.post('/auth/password/reset/request', async (request, reply) => {
+    const { email } = parseBody(emailBody, request.body);
+    await passwordAuth.requestPasswordReset({ email, ip: clientIp(request, proxySecret) });
+    reply.status(202).send({ status: 'sent' });
+  });
+
+  app.post('/auth/password/reset', async (request, reply) => {
+    const { token, password } = parseBody(passwordTokenBody, request.body);
+    await passwordAuth.resetPassword({ token, password, ip: clientIp(request, proxySecret) });
+    reply.status(204).send();
   });
 }

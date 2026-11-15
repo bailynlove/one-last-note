@@ -1,0 +1,181 @@
+.landing {
+  width: 100%;
+  max-width: 80rem;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 0 var(--spacing-6) var(--spacing-4);
+}
+
+.header {
+  min-height: 4rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.brandMark {
+  display: inline-grid;
+  width: 1.75rem;
+  height: 1.75rem;
+  place-items: center;
+  border-radius: var(--radius-md);
+  background: var(--accent);
+  color: var(--surface);
+}
+
+.hero {
+  min-height: 35rem;
+  padding-block: var(--spacing-8);
+}
+
+.copy {
+  max-width: 39rem;
+}
+
+.enter {
+  animation: rise var(--duration-slow) var(--ease-entrance) both;
+}
+
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.heading {
+  font-family: var(--font-sans);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.045em;
+}
+
+.emphasis {
+  color: var(--accent);
+}
+
+.lede {
+  max-width: 34rem;
+}
+
+.primaryAction {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--surface);
+}
+
+.scene {
+  position: relative;
+  min-height: 31rem;
+  isolation: isolate;
+}
+
+.scene::before {
+  position: absolute;
+  z-index: -1;
+  inset: 8%;
+  border-radius: var(--radius-full);
+  background: radial-gradient(circle, var(--accent-soft), transparent 68%);
+  content: "";
+}
+
+.noteCard,
+.commentCard,
+.connectionCard {
+  position: absolute;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.noteCard {
+  inset: var(--spacing-7) var(--spacing-3) auto var(--spacing-3);
+  max-width: 28rem;
+  margin: auto;
+  background: var(--surface);
+  box-shadow: 0 0.75rem 2rem color-mix(in srgb, var(--accent) 8%, transparent);
+  transform: rotate(-1.5deg);
+}
+
+.connectionCard {
+  top: 0;
+  right: 0;
+  background: var(--accent-soft);
+  transform: rotate(1.5deg);
+}
+
+.commentCard {
+  bottom: var(--spacing-3);
+  left: 0;
+  width: min(19rem, 82%);
+  background: var(--surface);
+  box-shadow: 0 0.75rem 2rem color-mix(in srgb, var(--accent) 10%, transparent);
+  transform: rotate(1deg);
+}
+
+.highlight {
+  padding-inline: var(--spacing-1);
+  background: linear-gradient(transparent 58%, var(--mark) 58%);
+  color: var(--text);
+}
+
+.features {
+  padding-block: var(--spacing-6);
+}
+
+.features h2 {
+  font-family: var(--font-sans);
+  font-size: var(--font-size-lg);
+}
+
+.footer {
+  margin-top: auto;
+  padding-block: var(--spacing-4);
+  color: var(--muted);
+  font-size: var(--font-size-sm);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--spacing-3));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 48rem) {
+  .landing {
+    padding-inline: var(--spacing-4);
+  }
+
+  .hero {
+    min-height: 0;
+    padding-block: var(--spacing-6);
+  }
+
+  .scene {
+    min-height: 30rem;
+    margin-top: var(--spacing-4);
+  }
+
+  .noteCard {
+    inset-inline: 0;
+  }
+
+  .features {
+    padding-block: var(--spacing-5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enter {
+    animation: none;
+  }
+}

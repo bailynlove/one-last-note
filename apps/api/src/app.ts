@@ -12,6 +12,7 @@ import type {
   KnowledgeBaseService,
   LifecycleService,
   NoteService,
+  PasswordAuthService,
   ReadinessChecker,
   RelationService,
 } from '@oln/application';
@@ -36,7 +37,7 @@ import Fastify, { type FastifyBaseLogger, type FastifyError, type FastifyInstanc
 import { registerAgentTokenRoutes } from './agent-tokens';
 import { registerAnnotationRoutes } from './annotations';
 import { registerAppExtensionRoutes } from './app-extensions';
-import { readSessionToken, registerAuthRoutes } from './auth';
+import { readSessionToken, registerAuthRoutes, registerPasswordAuthRoutes } from './auth';
 import { registerCaptureRoutes } from './captures';
 import { registerExtensionAuthRoutes } from './extension-auth';
 import { registerKnowledgeBaseRoutes } from './knowledge-bases';
@@ -50,6 +51,7 @@ export interface BuildApiOptions {
   logger: FastifyBaseLogger;
   readiness: ReadinessChecker;
   auth?: AuthService;
+  passwordAuth?: PasswordAuthService;
   knowledgeBases?: KnowledgeBaseService;
   notes?: NoteService;
   relations?: RelationService;
@@ -83,6 +85,7 @@ export function buildApi({
   logger,
   readiness,
   auth,
+  passwordAuth,
   knowledgeBases,
   notes,
   relations,
@@ -256,6 +259,9 @@ export function buildApi({
 
   if (auth) {
     registerAuthRoutes(app, auth, authProxySecret);
+  }
+  if (passwordAuth) {
+    registerPasswordAuthRoutes(app, passwordAuth, authProxySecret);
   }
   if (auth && knowledgeBases) {
     registerKnowledgeBaseRoutes(app, auth, knowledgeBases);

@@ -8,6 +8,7 @@ export { createAnnotationStore } from './annotations';
 export * from './app-extensions';
 export { createMagicLinkEmailSender } from './auth/email';
 export { createGoogleProvider } from './auth/google';
+export { createPasswordAuthStore } from './auth/password-store';
 export { createAuthStore } from './auth/store';
 export { createAuthThrottle } from './auth/throttle';
 export {

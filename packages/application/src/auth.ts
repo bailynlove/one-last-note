@@ -217,6 +217,10 @@ export class AuthService {
     return this.issueSession(user, context);
   }
 
+  async createSessionForUser(user: User, context: AuthRequestContext): Promise<AuthSession> {
+    return this.issueSession(user, context);
+  }
+
   async signOut(token: string | null): Promise<void> {
     if (!token) {
       return;

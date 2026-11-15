@@ -11,6 +11,7 @@ import {
   type KnowledgeBaseService,
   type LifecycleService,
   type NoteService,
+  type PasswordAuthService,
   type ReadinessChecker,
   type RelationService,
 } from '@oln/application';
@@ -89,6 +90,7 @@ export function startTestApi(
   readiness: ReadinessChecker,
   options: {
     auth?: AuthService;
+    passwordAuth?: PasswordAuthService;
     knowledgeBases?: KnowledgeBaseService;
     notes?: NoteService;
     annotations?: AnnotationService;
@@ -107,6 +109,7 @@ export function startTestApi(
     logger: createLogger({ service: 'api-test', level: 'silent' }),
     readiness,
     auth: options.auth,
+    passwordAuth: options.passwordAuth,
     knowledgeBases: options.knowledgeBases,
     notes: options.notes,
     annotations: options.annotations,
