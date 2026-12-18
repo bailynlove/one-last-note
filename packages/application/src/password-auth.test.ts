@@ -171,6 +171,43 @@ describe('PasswordAuthService', () => {
     expect(harness.emails).toHaveLength(1);
   });
 
+  it('accepts 9-character passwords and rejects 8 characters for register and reset', async () => {
+    const harness = createHarness();
+    await expect(
+      harness.service.register({
+        email: 'short@example.com',
+        password: 'abcdefgh',
+        ip: '1.1.1.1',
+      }),
+    ).rejects.toMatchObject({
+      status: 400,
+      message: 'Password must be between 9 and 128 characters.',
+    });
+    expect(harness.accounts.has('short@example.com')).toBe(false);
+
+    await harness.service.register({
+      email: 'short@example.com',
+      password: 'abcdefghi',
+      ip: '1.1.1.1',
+    });
+    expect(harness.accounts.has('short@example.com')).toBe(true);
+    await harness.service.verifyEmail({
+      token: tokenFrom(harness.emails[0] as { url: string }),
+      ip: '1.1.1.1',
+    });
+
+    await harness.service.requestPasswordReset({ email: 'short@example.com', ip: '2.2.2.2' });
+    const reset = harness.emails.find((email) => email.kind === 'reset');
+    const token = tokenFrom(reset as { url: string });
+
+    await expect(
+      harness.service.resetPassword({ token, password: 'abcdefgh', ip: '2.2.2.2' }),
+    ).rejects.toMatchObject({ status: 400 });
+    await expect(
+      harness.service.resetPassword({ token, password: 'abcdefghi', ip: '2.2.2.2' }),
+    ).resolves.toBeUndefined();
+  });
+
   it('verifies an email once and rejects expired tokens', async () => {
     const harness = createHarness();
     await harness.service.register({

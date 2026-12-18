@@ -42,7 +42,7 @@ export default async function ResetPasswordPage({ searchParams }: ResetPasswordP
       <p className={styles.eyebrow}>one last note</p>
       <h1 className={styles.title}>Choose a new password</h1>
       <p className={styles.lede}>
-        Use between 12 and 128 characters. Resetting your password signs out other sessions.
+        Use between 9 and 128 characters. Resetting your password signs out other sessions.
       </p>
 
       {error ? (
@@ -68,7 +68,7 @@ export default async function ResetPasswordPage({ searchParams }: ResetPasswordP
               name="password"
               type="password"
               autoComplete="new-password"
-              minLength={12}
+              minLength={9}
               maxLength={128}
               required
             />
@@ -80,7 +80,7 @@ export default async function ResetPasswordPage({ searchParams }: ResetPasswordP
               name="confirmation"
               type="password"
               autoComplete="new-password"
-              minLength={12}
+              minLength={9}
               maxLength={128}
               required
             />

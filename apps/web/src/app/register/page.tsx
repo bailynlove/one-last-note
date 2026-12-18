@@ -48,7 +48,7 @@ export default async function RegisterPage({ searchParams }: RegisterPageProps) 
       <p className={styles.eyebrow}>one last note</p>
       <h1 className={styles.title}>Create your account</h1>
       <p className={styles.lede}>
-        Use at least 12 characters for your password. We will email you a verification link.
+        Use at least 9 characters for your password. We will email you a verification link.
       </p>
 
       {params.sent ? (
@@ -96,7 +96,7 @@ export default async function RegisterPage({ searchParams }: RegisterPageProps) 
               name="password"
               type="password"
               autoComplete="new-password"
-              minLength={12}
+              minLength={9}
               maxLength={128}
               required
             />
@@ -108,7 +108,7 @@ export default async function RegisterPage({ searchParams }: RegisterPageProps) 
               name="confirmation"
               type="password"
               autoComplete="new-password"
-              minLength={12}
+              minLength={9}
               maxLength={128}
               required
             />
