@@ -177,6 +177,17 @@ export function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+export function fileTypeChip(filename: string | undefined): string {
+  const ext = filename?.split('.').pop()?.toLowerCase();
+  if (!ext) return 'NOTE';
+  if (ext === 'pdf') return 'PDF';
+  if (ext === 'md' || ext === 'markdown') return 'MD';
+  if (ext === 'html' || ext === 'htm') return 'HTML';
+  if (ext === 'txt') return 'TXT';
+  if (['png', 'jpg', 'jpeg', 'gif', 'webp'].includes(ext)) return 'IMG';
+  return ext.toUpperCase().slice(0, 4);
+}
+
 export async function fetchRevisionBytes(
   token: string,
   noteId: string,

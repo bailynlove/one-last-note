@@ -1,5 +1,8 @@
 import { headers } from 'next/headers';
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { AuthShell } from '../../components/AuthShell';
+import { ArrowRightIcon } from '../../components/Icons';
 import { requestPasswordReset } from '../../lib/auth';
 import styles from '../page.module.css';
 
@@ -26,13 +29,7 @@ export default async function ForgotPasswordPage({ searchParams }: ForgotPasswor
   }
 
   return (
-    <main className={styles.page}>
-      <p className={styles.eyebrow}>one last note</p>
-      <h1 className={styles.title}>Reset your password</h1>
-      <p className={styles.lede}>
-        Enter your account email. If the account is verified, we will send a reset link.
-      </p>
-
+    <AuthShell>
       {params.sent ? (
         <p className={styles.notice} role="status">
           If the account can reset its password, a link is on its way. It expires in 30 minutes.
@@ -46,13 +43,17 @@ export default async function ForgotPasswordPage({ searchParams }: ForgotPasswor
         </p>
       ) : null}
 
-      <section className={styles.card} aria-labelledby="reset-request-heading">
-        <header className={styles.cardHeader}>
-          <h2 className={styles.cardTitle} id="reset-request-heading">
-            Account email
-          </h2>
-        </header>
-        <form className={styles.authForm} action={requestReset}>
+      <section className={styles.authCard} aria-labelledby="reset-request-heading">
+        <div className={styles.authCardIntro}>
+          <h1 className={styles.authCardTitle} id="reset-request-heading">
+            Reset your password
+          </h1>
+          <p className={styles.authCardSubtitle}>
+            Enter your account email. If the account is verified, we will send a reset link.
+          </p>
+        </div>
+
+        <form className={styles.authCardForm} action={requestReset}>
           <label className={styles.field}>
             <span>Email</span>
             <input
@@ -64,15 +65,19 @@ export default async function ForgotPasswordPage({ searchParams }: ForgotPasswor
               required
             />
           </label>
-          <button className={styles.button} type="submit">
-            Send reset link
+          <button className={styles.authSubmitBtn} type="submit">
+            <span>Send reset link</span>
+            <ArrowRightIcon size={16} />
           </button>
         </form>
-      </section>
 
-      <p className={styles.footer}>
-        <a href="/login">Back to sign in</a>
-      </p>
-    </main>
+        <div className={styles.cardPrompt}>
+          <span>Remembered your password?</span>
+          <Link href="/login" className={styles.inlineLinkBtn}>
+            Back to sign in
+          </Link>
+        </div>
+      </section>
+    </AuthShell>
   );
 }

@@ -2,14 +2,29 @@ import { loadWebConfig } from '@oln/config';
 import { SESSION_COOKIE_NAME } from '@oln/domain';
 import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { loginWithPassword, requestMagicLink } from '../../lib/auth';
+import { AuthShell } from '../../components/AuthShell';
+import {
+  loginWithPassword,
+  registerPassword,
+  requestMagicLink,
+  requestPasswordReset,
+} from '../../lib/auth';
 import { sessionCookieOptions } from '../../lib/session';
 import styles from '../page.module.css';
+import { AuthCard, type AuthMode } from './AuthCard';
 
 export const dynamic = 'force-dynamic';
 
 interface LoginPageProps {
-  searchParams: Promise<{ sent?: string; error?: string; verified?: string; reset?: string }>;
+  searchParams: Promise<{
+    mode?: string;
+    sent?: string;
+    error?: string;
+    verified?: string;
+    reset?: string;
+    resetSent?: string;
+    registered?: string;
+  }>;
 }
 
 function errorMessage(error: string | undefined): string | null {
@@ -18,31 +33,44 @@ function errorMessage(error: string | undefined): string | null {
   }
 
   const messages: Record<string, string> = {
-    rate_limited: 'Too many sign-in attempts. Try again shortly.',
+    rate_limited: 'Too many attempts. Try again shortly.',
     unverified: 'Verify your email before signing in.',
     invalid: 'Invalid email or password.',
-    missing: 'Enter your email and password.',
+    missing: 'Fill in all required fields.',
+    mismatch: 'The passwords do not match.',
     google: 'That Google sign-in did not work. Try again.',
   };
-  return messages[error] ?? 'That sign-in did not work. Try again.';
+  return messages[error] ?? 'That request did not work. Try again.';
+}
+
+function parseMode(mode: string | undefined): AuthMode {
+  if (mode === 'forgot' || mode === 'register' || mode === 'email-link') {
+    return mode;
+  }
+  return 'password';
 }
 
 export default async function LoginPage({ searchParams }: LoginPageProps) {
   const params = await searchParams;
   const googleEnabled = Boolean(loadWebConfig().GOOGLE_CLIENT_ID);
   const error = errorMessage(params.error);
+  const initialMode = parseMode(params.mode);
 
   async function sendMagicLink(formData: FormData) {
     'use server';
 
     const email = String(formData.get('email') ?? '').trim();
     if (!email) {
-      redirect('/login?error=missing');
+      redirect('/login?mode=email-link&error=missing');
     }
 
     const forwardedFor = (await headers()).get('x-forwarded-for');
     const result = await requestMagicLink(email, forwardedFor);
-    redirect(result === 'sent' ? '/login?sent=1' : `/login?error=${result}`);
+    redirect(
+      result === 'sent'
+        ? '/login?mode=email-link&sent=1'
+        : `/login?mode=email-link&error=${result}`,
+    );
   }
 
   async function signInWithPassword(formData: FormData) {
@@ -68,16 +96,62 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
     redirect('/');
   }
 
-  return (
-    <main className={styles.page}>
-      <p className={styles.eyebrow}>one last note</p>
-      <h1 className={styles.title}>Welcome back</h1>
-      <p className={styles.lede}>Sign in to return to your notes and Knowledge Bases.</p>
+  async function registerAccount(formData: FormData) {
+    'use server';
 
+    const email = String(formData.get('email') ?? '').trim();
+    const password = String(formData.get('password') ?? '');
+    const confirmation = String(formData.get('confirmation') ?? '');
+    if (!email || !password) {
+      redirect('/login?mode=register&error=missing');
+    }
+    if (password !== confirmation) {
+      redirect('/login?mode=register&error=mismatch');
+    }
+
+    const forwardedFor = (await headers()).get('x-forwarded-for');
+    const result = await registerPassword(email, password, forwardedFor);
+    redirect(
+      result === 'success'
+        ? '/login?mode=register&registered=1'
+        : `/login?mode=register&error=${result}`,
+    );
+  }
+
+  async function requestReset(formData: FormData) {
+    'use server';
+
+    const email = String(formData.get('email') ?? '').trim();
+    if (!email) {
+      redirect('/login?mode=forgot&error=missing');
+    }
+
+    const forwardedFor = (await headers()).get('x-forwarded-for');
+    const result = await requestPasswordReset(email, forwardedFor);
+    redirect(
+      result === 'success'
+        ? '/login?mode=forgot&resetSent=1'
+        : `/login?mode=forgot&error=${result}`,
+    );
+  }
+
+  return (
+    <AuthShell>
       {params.sent ? (
         <p className={styles.notice} role="status">
           If that address can sign in, a link is on its way. It expires in 15 minutes and works
           once.
+        </p>
+      ) : null}
+      {params.resetSent ? (
+        <p className={styles.notice} role="status">
+          If the account can reset its password, a reset link is on its way. It expires in 30
+          minutes.
+        </p>
+      ) : null}
+      {params.registered ? (
+        <p className={styles.notice} role="status">
+          If this is a new address, a verification link is on its way. It expires in 24 hours.
         </p>
       ) : null}
       {params.verified ? (
@@ -96,86 +170,14 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
         </p>
       ) : null}
 
-      <section className={styles.card} aria-labelledby="password-heading">
-        <header className={styles.cardHeader}>
-          <h2 className={styles.cardTitle} id="password-heading">
-            Password
-          </h2>
-        </header>
-        <form className={styles.authForm} action={signInWithPassword}>
-          <label className={styles.field}>
-            <span>Email</span>
-            <input
-              className={styles.input}
-              name="email"
-              type="email"
-              autoComplete="email"
-              placeholder="you@example.com"
-              required
-            />
-          </label>
-          <label className={styles.field}>
-            <span>Password</span>
-            <input
-              className={styles.input}
-              name="password"
-              type="password"
-              autoComplete="current-password"
-              required
-            />
-          </label>
-          <button className={styles.button} type="submit">
-            Sign in
-          </button>
-        </form>
-      </section>
-
-      <p className={styles.footer}>
-        <a href="/forgot-password">Forgot password?</a> · <a href="/register">Create an account</a>
-      </p>
-
-      <section className={styles.card} aria-labelledby="email-heading">
-        <header className={styles.cardHeader}>
-          <h2 className={styles.cardTitle} id="email-heading">
-            Email link
-          </h2>
-        </header>
-        <form className={styles.authForm} action={sendMagicLink}>
-          <label className={styles.field}>
-            <span>Email</span>
-            <input
-              className={styles.input}
-              name="email"
-              type="email"
-              autoComplete="email"
-              placeholder="you@example.com"
-              required
-            />
-          </label>
-          <button className={styles.button} type="submit">
-            Send sign-in link
-          </button>
-        </form>
-      </section>
-
-      {googleEnabled ? (
-        <section className={styles.card} aria-labelledby="google-heading">
-          <header className={styles.cardHeader}>
-            <h2 className={styles.cardTitle} id="google-heading">
-              Google
-            </h2>
-          </header>
-          <form className={styles.authForm} action="/auth/google/start" method="get">
-            <button className={styles.button} type="submit">
-              Continue with Google
-            </button>
-          </form>
-        </section>
-      ) : null}
-
-      <p className={styles.footer}>
-        <a href="/">Back home</a>
-      </p>
-    </main>
+      <AuthCard
+        initialMode={initialMode}
+        googleEnabled={googleEnabled}
+        signInWithPassword={signInWithPassword}
+        sendMagicLink={sendMagicLink}
+        registerAccount={registerAccount}
+        requestReset={requestReset}
+      />
+    </AuthShell>
   );
 }

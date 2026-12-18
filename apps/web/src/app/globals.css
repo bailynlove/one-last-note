@@ -1,27 +1,59 @@
 :root {
   color-scheme: light;
-  --background: #eef0eb;
+
+  /* Folio Editorial Broadsheet + Optical Liquid Glass palette */
+  --background: #f5f3ed;
   --surface: #ffffff;
-  --sidebar: #f7f8f5;
-  --selected: #f2f6ed;
-  --border: #dce1da;
-  --border-soft: #e5e8e2;
-  --border-emphasis: #c8cec6;
-  --text: #242824;
-  --muted: #667168;
-  --accent: #294c3a;
-  --accent-soft: #e1e9dd;
-  --mark: #e5ef9f;
-  --danger: #9b453d;
-  --danger-soft: #f9ece9;
-  --ok: #2f6b3f;
-  --ok-soft: #e4efe2;
-  --degraded: #a4481f;
-  --degraded-soft: #f7e4d8;
+  --sidebar: #eceae2;
+  --selected: #eef3ff;
+  --border: #dedcd4;
+  --border-soft: #eae8e1;
+  --border-emphasis: #cfcdc3;
+  --text: #14171c;
+  --muted: #525866;
+
+  /* International Klein Cobalt accent + semantic states */
+  --accent: #1d4ed8;
+  --accent-deep: #153bb0;
+  --accent-soft: #e8f0fe;
+  --mark: #fef08a;
+  --comment-mark: #dbeafe;
+  --danger: #b42318;
+  --danger-soft: #fef3f2;
+  --ok: #166534;
+  --ok-soft: #ecfdf3;
+  --degraded: #b45309;
+  --degraded-soft: #fffbeb;
+
+  /* Editorial Carbon Ink button tokens */
+  --ink-btn-bg: linear-gradient(180deg, #1f242d 0%, #14171c 100%);
+  --ink-btn-bg-hover: linear-gradient(180deg, #272d38 0%, #14171c 100%);
+  --ink-btn-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -1px 0 rgba(0, 0, 0, 0.36),
+    0 6px 16px rgba(17, 19, 22, 0.16), 0 1px 2px rgba(17, 19, 22, 0.12);
+  --ink-btn-shadow-hover:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -1px 0 rgba(0, 0, 0, 0.42),
+    0 10px 22px rgba(17, 19, 22, 0.2), 0 2px 4px rgba(17, 19, 22, 0.14);
+
+  /* Liquid Glass optical tokens */
+  --glass-bg: rgba(255, 255, 255, 0.68);
+  --glass-bg-strong: rgba(255, 255, 255, 0.84);
+  --glass-border: rgba(255, 255, 255, 0.88);
+  --glass-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96), inset 0 -1px 0 rgba(20, 23, 28, 0.06),
+    0 12px 32px rgba(17, 19, 22, 0.08), 0 1px 2px rgba(17, 19, 22, 0.04);
+  --glass-pill-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -1px 0 rgba(0, 0, 0, 0.36),
+    0 6px 16px rgba(17, 19, 22, 0.16), 0 1px 2px rgba(17, 19, 22, 0.12);
+
+  /* Typography */
   --font-sans:
-    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-serif: Georgia, "Times New Roman", serif;
+    var(--font-folio-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    sans-serif;
+  --font-serif: var(--font-folio-serif), Georgia, "Times New Roman", serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Legacy aliases */
   --ink: var(--text);
   --line: var(--border);
   --paper: var(--surface);
@@ -39,15 +71,26 @@ body {
 
 html {
   background: var(--background);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 body {
   min-height: 100vh;
-  background: var(--background);
+  background-color: var(--background);
+  background-image:
+    radial-gradient(rgba(20, 23, 28, 0.05) 0.75px, transparent 0.75px),
+    radial-gradient(880px 500px at 12% 0%, rgba(29, 78, 216, 0.045), transparent 65%),
+    radial-gradient(760px 460px at 88% 8%, rgba(180, 145, 90, 0.06), transparent 68%);
+  background-size:
+    20px 20px,
+    100% 100%,
+    100% 100%;
   color: var(--text);
   font-family: var(--font-sans);
   font-size: 14px;
-  line-height: 1.5;
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
 }
 
 a {
@@ -57,4 +100,9 @@ a {
 ::selection {
   background: var(--mark);
   color: var(--text);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
