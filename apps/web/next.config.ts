@@ -9,6 +9,7 @@ try {
 }
 
 const nextConfig: NextConfig = {
+  experimental: { serverActions: { bodySizeLimit: '20mb' } },
   outputFileTracingRoot: path.join(process.cwd(), '../..'),
   transpilePackages: ['@oln/config', '@oln/domain', '@oln/application'],
 };
