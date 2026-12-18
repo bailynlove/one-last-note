@@ -17,6 +17,7 @@
   },
   "formatter": {
     "enabled": true,
+    "includes": ["**", "!astryx-themes.ts"],
     "indentStyle": "space",
     "indentWidth": 2,
     "lineWidth": 100
