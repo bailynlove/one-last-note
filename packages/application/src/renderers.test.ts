@@ -50,6 +50,162 @@ describe('built-in renderers', () => {
     expect(allowed.contentSecurityPolicy).toContain('https:');
   });
 
+  const shellHtml =
+    "<!doctype html><style>main { color: teal; }</style><nav>Menu</nav><main id=\"app\"></main><script>document.getElementById('app').textContent='Report body';</script>";
+  const headerShellHtml =
+    '<!doctype html><header>Site header</header><nav>Menu</nav><main id="app"></main><script>mountApp();</script>';
+  const titleShellHtml =
+    '<html><head><title>Report</title></head><body><header>A</header><main></main><script>mount()</script></body></html>';
+  const moduleShellHtml = '<main id="app"></main><script type="module">mount()</script>';
+  const staticHtml =
+    '<!doctype html><header>Weekly report</header><nav>Menu</nav><main><h1>Report</h1><p>Report body</p></main><script>window.analytics = true;</script>';
+
+  it.each([
+    ['navigation', shellHtml, '<nav>Menu</nav><main></main>'],
+    ['header/nav', headerShellHtml, '<header>Site header</header><nav>Menu</nav><main></main>'],
+    ['title/header', titleShellHtml, 'Report<header>A</header><main></main>'],
+    ['module', moduleShellHtml, '<main></main>'],
+  ] as const)(
+    'warns when sanitizing a JavaScript-rendered %s HTML shell leaves no meaningful body content',
+    (_name, source, sanitized) => {
+      for (const assetsAllowed of [false, true]) {
+        const original = bytes(source);
+        const result = renderRevision({
+          filename: 'example.html',
+          mediaType: 'text/html',
+          bytes: original,
+          assetsAllowed,
+        });
+
+        expect(result.kind).toBe('html');
+        expect(result.html).toContain(sanitized);
+        expect(result.html).not.toContain('<script');
+        expect(result.html).not.toContain('Report body');
+        expect(result.diagnostics).toEqual([
+          expect.objectContaining({ code: 'javascript_disabled' }),
+        ]);
+        expect(result.diagnostics[0]?.message).toBe(
+          'This HTML preview may be incomplete because JavaScript is disabled. For a complete preview, try uploading a PDF or static HTML export.',
+        );
+        expect(result.selectable).toBe(true);
+        expect(result.contentSecurityPolicy).toContain("script-src 'none'");
+        expect(result.assetPolicy).toBe(assetsAllowed ? 'allowed' : 'blocked');
+        expect(Array.from(original)).toEqual(Array.from(bytes(source)));
+      }
+    },
+  );
+
+  it.each([false, true])(
+    'warns for a shell whose body is only whitespace entities (assetsAllowed=%s)',
+    (assetsAllowed) => {
+      const result = renderRevision({
+        filename: 'whitespace.html',
+        mediaType: 'text/html',
+        bytes: bytes('<main>&nbsp;&#160;&#xa0; </main><script>mount()</script>'),
+        assetsAllowed,
+      });
+
+      expect(result.html).toBe('<main>\u00a0\u00a0\u00a0 </main>');
+      expect(result.diagnostics).toEqual([
+        expect.objectContaining({ code: 'javascript_disabled' }),
+      ]);
+    },
+  );
+
+  it.each([
+    [
+      'a script-like title attribute',
+      '<nav title="<script>">Page</nav><main></main>',
+      '<nav title="&lt;script&gt;">Page</nav><main></main>',
+    ],
+    [
+      'JSON-LD metadata',
+      '<script type="application/ld+json">{"@context":"https://schema.org"}</script><main></main>',
+      '<main></main>',
+    ],
+    [
+      'a JSON data block',
+      '<script type="application/json">{"app":true}</script><main></main>',
+      '<main></main>',
+    ],
+    [
+      'a script inside an HTML comment',
+      '<main>Commented script</main><!-- <script>mount()</script> -->',
+      '<main>Commented script</main>',
+    ],
+    [
+      'annotation markup and escaped script text',
+      '<main><mark>Annotated</mark> &lt;script&gt;</main>',
+      '<main><mark>Annotated</mark> &lt;script&gt;</main>',
+    ],
+  ] as const)('does not warn for %s in either asset mode', (_name, source, sanitized) => {
+    for (const assetsAllowed of [false, true]) {
+      const result = renderRevision({
+        filename: 'metadata.html',
+        mediaType: 'text/html',
+        bytes: bytes(source),
+        assetsAllowed,
+      });
+
+      expect(result.kind).toBe('html');
+      expect(result.html).toBe(sanitized);
+      expect(result.diagnostics).toEqual([]);
+      expect(result.selectable).toBe(true);
+      expect(result.assetPolicy).toBe(assetsAllowed ? 'allowed' : 'blocked');
+    }
+  });
+
+  it.each([false, true])(
+    'counts body images as meaningful content but not images in header or nav (assetsAllowed=%s)',
+    (assetsAllowed) => {
+      const body = renderRevision({
+        filename: 'chart.html',
+        mediaType: 'text/html',
+        bytes: bytes(
+          '<header><img src="https://example.com/logo.png"></header><main><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="Chart"></main><script>mount()</script>',
+        ),
+        assetsAllowed,
+      });
+      const chromeOnly = renderRevision({
+        filename: 'logo.html',
+        mediaType: 'text/html',
+        bytes: bytes(
+          '<header><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="Logo"></header><main></main><script>mount()</script>',
+        ),
+        assetsAllowed,
+      });
+
+      expect(body.html).toContain('alt="Chart"');
+      expect(body.diagnostics).toEqual([]);
+      expect(chromeOnly.html).toContain('alt="Logo"');
+      expect(chromeOnly.diagnostics).toEqual([
+        expect.objectContaining({ code: 'javascript_disabled' }),
+      ]);
+    },
+  );
+
+  it.each([false, true])(
+    'does not warn for static HTML with meaningful body content and an incidental script (assetsAllowed=%s)',
+    (assetsAllowed) => {
+      const result = renderRevision({
+        filename: 'report.html',
+        mediaType: 'text/html',
+        bytes: bytes(staticHtml),
+        assetsAllowed,
+      });
+
+      expect(result.kind).toBe('html');
+      expect(result.html).toBe(
+        '<header>Weekly report</header><nav>Menu</nav><main><h1>Report</h1><p>Report body</p></main>',
+      );
+      expect(result.text).toContain('Report body');
+      expect(result.diagnostics).toEqual([]);
+      expect(result.selectable).toBe(true);
+      expect(result.contentSecurityPolicy).toContain("script-src 'none'");
+      expect(result.assetPolicy).toBe(assetsAllowed ? 'allowed' : 'blocked');
+    },
+  );
+
   it('describes PDF and image revisions without inlining bytes', () => {
     expect(
       renderRevision({ filename: 'note.pdf', mediaType: 'application/pdf', bytes: bytes('%PDF') }),
