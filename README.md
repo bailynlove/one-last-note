@@ -301,6 +301,8 @@ mapping, access controls, quarterly drill, and regional-recovery procedure.
 
 ## CI
 
+Merge PRs into `release` to test and into `master` to publish and deploy after tests pass. See [Releases and tc](docs/operations/releases.md) for the version policy, setup and rollback.
+
 `.github/workflows/ci.yml` runs lint, typecheck, unit tests, migrations, storage initialization,
 integration tests, the web build, and the smoke test against service containers. A clean checkout
 must pass every step before merge. Auth integration tests use the real PostgreSQL and Redis

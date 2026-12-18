@@ -1,0 +1,84 @@
+name: Merged PR
+
+on:
+  pull_request_target:
+    types: [closed]
+    branches: [release, master]
+
+permissions:
+  contents: read
+
+# Serialize the whole pipeline so a slow test cannot invert release order.
+concurrency:
+  group: merged-${{ github.event.pull_request.merged && github.base_ref || github.run_id }}
+  queue: max
+
+jobs:
+  auto-test:
+    if: github.event.pull_request.merged == true
+    uses: ./.github/workflows/ci.yml
+
+  auto-release:
+    needs: auto-test
+    if: github.base_ref == 'master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    outputs:
+      tag: ${{ steps.publish.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: master
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: linux-x64
+          path: ${{ runner.temp }}
+      - id: publish
+        env:
+          MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git merge-base --is-ancestor "$MERGE_SHA" HEAD
+          git checkout --detach "$MERGE_SHA"
+          bash ops/release.sh
+
+  deploy:
+    needs: auto-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    steps:
+      - name: Send the published package to tc
+        env:
+          TAG: ${{ needs.auto-release.outputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+          TC_HOST: ${{ secrets.TC_HOST }}
+          TC_USER: ${{ secrets.TC_USER }}
+          TC_PORT: ${{ secrets.TC_PORT || '22' }}
+          TC_SSH_KEY: ${{ secrets.TC_SSH_KEY }}
+          TC_KNOWN_HOSTS: ${{ secrets.TC_KNOWN_HOSTS }}
+        shell: bash
+        run: |
+          for name in TC_HOST TC_USER TC_SSH_KEY TC_KNOWN_HOSTS TAG; do
+            [[ -n ${!name} ]] || { echo "::error::Missing $name for production"; exit 1; }
+          done
+          # Never redeploy a superseded version when retrying a failed job.
+          test "$(gh release view -R "$GITHUB_REPOSITORY" --json tagName -q .tagName)" = "$TAG"
+          dir=$(mktemp -d)
+          trap 'rm -rf "$dir"' EXIT
+          cd "$dir"
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" --pattern '*.tar.gz*'
+          file="one-last-note-$TAG-linux-x64.tar.gz"
+          sha256sum --check "$file.sha256"
+          umask 077
+          printf '%s\n' "$TC_SSH_KEY" > key
+          printf '%s\n' "$TC_KNOWN_HOSTS" > hosts
+          { printf '%s\n' "$TAG" "$(sha256sum "$file" | cut -d' ' -f1)"; cat "$file"; } |
+            ssh -T -o BatchMode=yes -o ConnectTimeout=15 -o IdentitiesOnly=yes \
+              -i key -o StrictHostKeyChecking=yes -o UserKnownHostsFile=hosts \
+              -o HostKeyAlias=tc -p "$TC_PORT" -l "$TC_USER" -- "$TC_HOST" \
+              /opt/one-last-note/deploy.sh
