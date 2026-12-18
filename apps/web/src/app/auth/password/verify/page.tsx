@@ -1,5 +1,7 @@
 import { headers } from 'next/headers';
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { BrandMark } from '../../../../components/Icons';
 import { verifyPasswordEmail } from '../../../../lib/auth';
 import styles from '../../../page.module.css';
 
@@ -30,7 +32,10 @@ export default async function VerifyPasswordPage({ searchParams }: VerifyPasswor
 
   return (
     <main className={styles.page}>
-      <p className={styles.eyebrow}>one last note</p>
+      <Link href="/" className={styles.eyebrowLink}>
+        <BrandMark size={18} />
+        <span>One Last Note</span>
+      </Link>
       <h1 className={styles.title}>Verify your email</h1>
       <p className={styles.lede}>
         Confirm this verification to finish creating your account. This link works once.

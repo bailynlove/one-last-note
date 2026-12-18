@@ -1,7 +1,12 @@
 import { loadWebConfig } from '@oln/config';
 import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
+import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
+import { AddNoteTrigger } from '../../../components/AddNoteModal';
+import { ArrowRightIcon } from '../../../components/Icons';
+import { KnowledgeBaseShell } from '../../../components/KnowledgeBaseShell';
+import shellStyles from '../../../components/kb-shell.module.css';
 import { fetchSessionUser } from '../../../lib/auth';
 import {
   getKnowledgeBase,
@@ -12,10 +17,8 @@ import {
   pendingOwnershipTransfer,
 } from '../../../lib/knowledge-bases';
 import { listTrash } from '../../../lib/lifecycle';
-import { formatBytes, listNotes } from '../../../lib/notes';
+import { fileTypeChip, formatBytes, listNotes } from '../../../lib/notes';
 import { readSessionToken } from '../../../lib/session';
-import { uploadNoteAction } from '../../notes/actions';
-import { capturePageAction } from '../../notes/capture-actions';
 import styles from '../../workspace.module.css';
 import {
   cancelOwnershipTransferAction,
@@ -30,7 +33,6 @@ import {
   updateKnowledgeBaseAction,
 } from '../actions';
 import { deleteKnowledgeBaseAction, restoreAssociationAction } from '../lifecycle-actions';
-import { KnowledgeBaseNav } from './KnowledgeBaseNav';
 
 export const dynamic = 'force-dynamic';
 
@@ -46,6 +48,22 @@ export async function generateMetadata({
   const { id } = await params;
   const result = await getKnowledgeBase(token, id);
   return { title: result.ok ? result.data.name : 'Knowledge Base' };
+}
+
+function memberInitials(displayName: string): string {
+  return (
+    displayName
+      .trim()
+      .split(/\s+/)
+      .map((part) => part[0])
+      .join('')
+      .slice(0, 2)
+      .toUpperCase() || 'U'
+  );
+}
+
+function formatRole(role: string): string {
+  return role.charAt(0).toUpperCase() + role.slice(1);
 }
 
 export default async function KnowledgeBasePage({
@@ -111,237 +129,170 @@ export default async function KnowledgeBasePage({
   const joinUrl = joinToken ? new URL(`/join/${joinToken}`, config.WEB_APP_URL).toString() : null;
 
   return (
-    <main className={styles.page}>
-      <div className={styles.topbar}>
-        <a className={styles.brand} href="/">
-          one last note
-        </a>
-        <div className={styles.identity}>
-          <a className={styles.textButton} href="/">
-            All Knowledge Bases
-          </a>
-          <span className={styles.role}>{knowledgeBase.role}</span>
-        </div>
-      </div>
-
-      <div className={styles.layout}>
-        <KnowledgeBaseNav id={id} role={knowledgeBase.role} active="overview" />
-
-        <section className={styles.main}>
-          <h1 className={styles.heading}>{knowledgeBase.name}</h1>
-          <p className={styles.lede}>{knowledgeBase.description || 'No description yet.'}</p>
-          <p className={styles.pageHeaderActions}>
-            <a className={styles.secondaryButton} href={`/knowledge-bases/${id}/relations`}>
-              Open Relations
-            </a>
-            <a className={styles.secondaryButton} href={`/knowledge-bases/${id}/extensions`}>
-              App Extensions
-            </a>
+    <KnowledgeBaseShell
+      id={id}
+      name={knowledgeBase.name}
+      role={knowledgeBase.role}
+      active="overview"
+      displayName={currentUser?.displayName}
+      counts={{
+        notes: notes.ok ? notes.data.length : undefined,
+        members: members.data.length,
+        invitations: invitations?.ok ? invitations.data.length : undefined,
+        joinLinks: joinLinks?.ok ? joinLinks.data.length : undefined,
+        trash: trash?.ok ? trash.data.associations.length : undefined,
+      }}
+    >
+      <header className={shellStyles.pageHeader}>
+        <div>
+          <p className={shellStyles.headerKicker}>
+            KNOWLEDGE BASE · {knowledgeBase.role.toUpperCase()}
           </p>
+          <h1 className={shellStyles.heading}>{knowledgeBase.name}</h1>
+          <p
+            className={`${shellStyles.lede} ${
+              knowledgeBase.description ? '' : shellStyles.ledeMuted
+            }`}
+          >
+            {knowledgeBase.description || 'No description yet.'}
+          </p>
+        </div>
 
-          {typeof query.error === 'string' ? (
-            <p className={`${styles.notice} ${styles.error}`}>{query.error}</p>
-          ) : null}
-          {typeof query.saved === 'string' ? <p className={styles.notice}>Saved.</p> : null}
+        {canManage ? (
+          <div className={shellStyles.headerActions}>
+            <AddNoteTrigger knowledgeBaseId={id} returnTo={`/knowledge-bases/${id}`} />
+          </div>
+        ) : null}
+      </header>
 
-          {notes.ok ? (
-            <section className={styles.card} id="notes">
-              <div className={styles.cardHeader}>
-                <h2 className={styles.cardTitle}>Notes</h2>
-                <span className={styles.badge}>{notes.data.length}</span>
+      {typeof query.error === 'string' ? (
+        <p className={shellStyles.errorBanner} role="alert">
+          {query.error}
+        </p>
+      ) : null}
+      {typeof query.saved === 'string' ? (
+        <p className={shellStyles.noticeBanner} role="status">
+          Saved.
+        </p>
+      ) : null}
+
+      <div className={shellStyles.sheetStack}>
+        {notes.ok ? (
+          <section className={shellStyles.sheetCard} id="notes">
+            <div className={shellStyles.sheetHeader}>
+              <div className={shellStyles.sheetTitleGroup}>
+                <h2 className={shellStyles.sheetTitle}>Notes</h2>
+                <span className={shellStyles.countPill}>{notes.data.length}</span>
               </div>
-              {notes.data.length === 0 ? (
-                <p className={styles.empty}>
-                  No Notes yet. Upload a PDF, image, or text original to start.
-                </p>
-              ) : (
-                <ul className={styles.plainList}>
-                  {notes.data.map((note) => (
-                    <li key={note.id}>
-                      <a className={styles.textButton} href={`/notes/${note.id}?kb=${id}`}>
-                        {note.title}
-                      </a>{' '}
-                      {note.latestRevision ? (
-                        <span className={styles.muted}>
-                          {note.latestRevision.originalFilename} ·{' '}
-                          {formatBytes(note.latestRevision.byteSize)} · {note.latestRevision.status}
-                        </span>
-                      ) : null}
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {canManage ? (
-                <form action={capturePageAction} className={styles.form}>
-                  <input type="hidden" name="knowledgeBaseId" value={id} />
-                  <label className={styles.label}>
-                    Capture a web page
-                    <input
-                      className={styles.input}
-                      name="url"
-                      type="url"
-                      placeholder="https://example.com/article"
-                      required
-                    />
-                  </label>
-                  <button className={styles.button} type="submit">
-                    Capture page
-                  </button>
-                </form>
-              ) : null}
-              {canManage ? (
-                <form
-                  action={uploadNoteAction}
-                  className={styles.form}
-                  encType="multipart/form-data"
-                >
-                  <input type="hidden" name="knowledgeBaseId" value={id} />
-                  <label className={styles.label}>
-                    Title (optional)
-                    <input className={styles.input} name="title" maxLength={200} />
-                  </label>
-                  <label className={styles.label}>
-                    Original
-                    <input
-                      className={styles.input}
-                      type="file"
-                      name="file"
-                      required
-                      accept=".pdf,.md,.markdown,.txt,.html,.htm,.png,.jpg,.jpeg,.gif,.webp"
-                    />
-                  </label>
-                  <button className={styles.button} type="submit">
-                    Upload Note
-                  </button>
-                </form>
-              ) : null}
-            </section>
-          ) : (
-            <p className={`${styles.notice} ${styles.error}`}>{notes.detail}</p>
-          )}
-
-          {joinUrl && isOwner ? (
-            <section className={styles.card}>
-              <div className={styles.cardHeader}>
-                <h2 className={styles.cardTitle}>Join link created</h2>
-                <span className={styles.badge}>share it</span>
-              </div>
-              <p className={styles.empty}>
-                Anyone signed in who opens this link can join with the role you chose. Revoke it
-                below when it has served its purpose.
-              </p>
-              <code className={styles.code}>{joinUrl}</code>
-            </section>
-          ) : null}
-
-          {transferId ? (
-            <section className={styles.card}>
-              <div className={styles.cardHeader}>
-                <h2 className={styles.cardTitle}>Ownership transfer started</h2>
-                <span className={styles.badge}>awaiting manager</span>
-              </div>
-              <p className={styles.empty}>
-                {transferTarget
-                  ? `Send this link to ${transferTarget.displayName}. Ownership changes only after they accept.`
-                  : 'Send this link to the Manager. Ownership changes only after they accept.'}
-              </p>
-              <code className={styles.code}>
-                {new URL(`/ownership-transfers/${transferId}`, config.WEB_APP_URL).toString()}
-              </code>
-              <form action={cancelOwnershipTransferAction} style={{ marginTop: 12 }}>
-                <input type="hidden" name="id" value={id} />
-                <input type="hidden" name="transferId" value={transferId} />
-                <button
-                  className={`${styles.buttonSecondary} ${styles.buttonDanger}`}
-                  type="submit"
-                >
-                  Cancel transfer
-                </button>
-              </form>
-            </section>
-          ) : null}
-
-          {isOwner ? (
-            <section className={styles.card}>
-              <div className={styles.cardHeader}>
-                <h2 className={styles.cardTitle}>Settings</h2>
-                <span className={styles.badge}>Owner</span>
-              </div>
-              <form action={updateKnowledgeBaseAction} className={styles.form}>
-                <input type="hidden" name="id" value={id} />
-                <label className={styles.field}>
-                  Name
-                  <input
-                    className={styles.input}
-                    name="name"
-                    defaultValue={knowledgeBase.name}
-                    maxLength={120}
-                    required
-                  />
-                </label>
-                <label className={styles.field}>
-                  Description
-                  <textarea
-                    className={styles.textarea}
-                    name="description"
-                    defaultValue={knowledgeBase.description ?? ''}
-                    maxLength={1000}
-                  />
-                </label>
-                <div>
-                  <button className={styles.button} type="submit">
-                    Save settings
-                  </button>
-                </div>
-              </form>
-            </section>
-          ) : null}
-
-          {canManage && trash?.ok ? (
-            <section className={styles.card} id="trash">
-              <div className={styles.cardHeader}>
-                <h2 className={styles.cardTitle}>Trash</h2>
-                <span className={styles.badge}>{trash.data.associations.length}</span>
-              </div>
-              {trash.data.associations.length === 0 ? (
-                <p className={styles.notice}>No Notes are in Trash.</p>
-              ) : (
-                <ul className={styles.plainList}>
-                  {trash.data.associations.map((item) => {
-                    const days = Math.max(
-                      0,
-                      Math.ceil((new Date(item.purgeAfter).getTime() - Date.now()) / 86_400_000),
-                    );
-                    return (
-                      <li key={item.noteId} className={styles.associationRow}>
-                        <span>
-                          {item.noteTitle}
-                          <span className={styles.annotationMeta}>
-                            {' '}
-                            · deleted {days} days until purge
-                          </span>
-                        </span>
-                        <form action={restoreAssociationAction}>
-                          <input type="hidden" name="id" value={id} />
-                          <input type="hidden" name="noteId" value={item.noteId} />
-                          <button className={styles.buttonSecondary} type="submit">
-                            Restore
-                          </button>
-                        </form>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </section>
-          ) : null}
-
-          <section className={styles.card} id="members">
-            <div className={styles.cardHeader}>
-              <h2 className={styles.cardTitle}>Members</h2>
-              <span className={styles.badge}>{members.data.length}</span>
+              <Link href={`/knowledge-bases/${id}/notes`} className={shellStyles.sectionLink}>
+                <span>All Notes</span>
+                <ArrowRightIcon size={14} />
+              </Link>
             </div>
-            <table className={styles.table}>
+
+            {notes.data.length === 0 ? (
+              <div className={shellStyles.emptyWell}>
+                No Notes yet.{' '}
+                {canManage
+                  ? 'Use + Add Note above to upload a file or capture a web page.'
+                  : 'Notes added by Managers or the Owner will appear here.'}
+              </div>
+            ) : (
+              <ul className={shellStyles.noteList}>
+                {notes.data.map((note) => (
+                  <li key={note.id} className={shellStyles.noteRow}>
+                    <div className={shellStyles.noteRowMain}>
+                      <span className={shellStyles.fileKindChip}>
+                        {fileTypeChip(note.latestRevision?.originalFilename)}
+                      </span>
+                      <div className={shellStyles.noteRowText}>
+                        <Link
+                          className={shellStyles.noteTitleLink}
+                          href={`/notes/${note.id}?kb=${id}`}
+                        >
+                          {note.title}
+                        </Link>
+                        {note.latestRevision ? (
+                          <div className={shellStyles.noteMeta}>
+                            <span>{note.latestRevision.originalFilename}</span>
+                            <span aria-hidden="true">·</span>
+                            <span>{formatBytes(note.latestRevision.byteSize)}</span>
+                            <span className={shellStyles.statusChip}>
+                              {note.latestRevision.status}
+                            </span>
+                          </div>
+                        ) : null}
+                      </div>
+                    </div>
+                    <Link
+                      className={shellStyles.openActionLink}
+                      href={`/notes/${note.id}?kb=${id}`}
+                    >
+                      <span>Open</span>
+                      <ArrowRightIcon size={14} />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        ) : (
+          <p className={shellStyles.errorBanner} role="alert">
+            {notes.detail}
+          </p>
+        )}
+
+        {joinUrl && isOwner ? (
+          <section className={`${shellStyles.sheetCard} ${shellStyles.highlightBanner}`}>
+            <div className={shellStyles.sheetHeader}>
+              <div className={shellStyles.sheetTitleGroup}>
+                <h2 className={shellStyles.sheetTitle}>Join link created</h2>
+                <span className={shellStyles.rolePill}>Shareable</span>
+              </div>
+            </div>
+            <p className={shellStyles.mutedCopy}>
+              Anyone signed in who opens this link can join with the role you chose. Revoke it below
+              when it has served its purpose.
+            </p>
+            <code className={shellStyles.codeWell}>{joinUrl}</code>
+          </section>
+        ) : null}
+
+        {transferId ? (
+          <section className={`${shellStyles.sheetCard} ${shellStyles.highlightBanner}`}>
+            <div className={shellStyles.sheetHeader}>
+              <div className={shellStyles.sheetTitleGroup}>
+                <h2 className={shellStyles.sheetTitle}>Ownership transfer started</h2>
+                <span className={shellStyles.rolePill}>Awaiting Manager</span>
+              </div>
+            </div>
+            <p className={shellStyles.mutedCopy}>
+              {transferTarget
+                ? `Send this link to ${transferTarget.displayName}. Ownership changes only after they accept.`
+                : 'Send this link to the Manager. Ownership changes only after they accept.'}
+            </p>
+            <code className={shellStyles.codeWell}>
+              {new URL(`/ownership-transfers/${transferId}`, config.WEB_APP_URL).toString()}
+            </code>
+            <form action={cancelOwnershipTransferAction} className={shellStyles.bannerForm}>
+              <input type="hidden" name="id" value={id} />
+              <input type="hidden" name="transferId" value={transferId} />
+              <button className={shellStyles.dangerBtn} type="submit">
+                Cancel transfer
+              </button>
+            </form>
+          </section>
+        ) : null}
+
+        <section className={shellStyles.sheetCard} id="members">
+          <div className={shellStyles.sheetHeader}>
+            <div className={shellStyles.sheetTitleGroup}>
+              <h2 className={shellStyles.sheetTitle}>Members</h2>
+              <span className={shellStyles.countPill}>{members.data.length}</span>
+            </div>
+          </div>
+          <div className={shellStyles.tableWrap}>
+            <table className={shellStyles.editorialTable}>
               <thead>
                 <tr>
                   <th scope="col">Person</th>
@@ -361,28 +312,35 @@ export default async function KnowledgeBasePage({
                   return (
                     <tr key={member.userId}>
                       <td>
-                        <strong>{member.displayName}</strong>
-                        <div className={styles.muted}>{member.email}</div>
+                        <div className={shellStyles.memberPerson}>
+                          <span className={shellStyles.memberAvatar} aria-hidden="true">
+                            {memberInitials(member.displayName)}
+                          </span>
+                          <div>
+                            <strong>{member.displayName}</strong>
+                            <div className={shellStyles.memberMeta}>{member.email}</div>
+                          </div>
+                        </div>
                       </td>
                       <td>
                         {canChange ? (
-                          <form action={changeRoleAction} className={styles.inlineForm}>
+                          <form action={changeRoleAction} className={shellStyles.inlineControlForm}>
                             <input type="hidden" name="id" value={id} />
                             <input type="hidden" name="userId" value={member.userId} />
                             <select
-                              className={styles.select}
+                              className={shellStyles.select}
                               name="role"
                               defaultValue={member.role}
                             >
                               <option value="manager">Manager</option>
                               <option value="viewer">Viewer</option>
                             </select>
-                            <button className={styles.buttonSecondary} type="submit">
+                            <button className={shellStyles.secondaryBtn} type="submit">
                               Update
                             </button>
                           </form>
                         ) : (
-                          <span className={styles.role}>{member.role}</span>
+                          <span className={shellStyles.rolePill}>{formatRole(member.role)}</span>
                         )}
                       </td>
                       <td>
@@ -390,15 +348,12 @@ export default async function KnowledgeBasePage({
                           <form action={removeMemberAction}>
                             <input type="hidden" name="id" value={id} />
                             <input type="hidden" name="userId" value={member.userId} />
-                            <button
-                              className={`${styles.buttonSecondary} ${styles.buttonDanger}`}
-                              type="submit"
-                            >
+                            <button className={shellStyles.dangerBtn} type="submit">
                               Remove
                             </button>
                           </form>
                         ) : (
-                          <span className={styles.muted}>—</span>
+                          <span className={shellStyles.memberMeta}>—</span>
                         )}
                       </td>
                     </tr>
@@ -406,34 +361,48 @@ export default async function KnowledgeBasePage({
                 })}
               </tbody>
             </table>
-          </section>
+          </div>
+        </section>
 
-          {canManage ? (
-            <section className={styles.card} id="invitations">
-              <div className={styles.cardHeader}>
-                <h2 className={styles.cardTitle}>Invitations</h2>
-                <span className={styles.badge}>email</span>
+        {canManage ? (
+          <section className={shellStyles.sheetCard} id="invitations">
+            <div className={shellStyles.sheetHeader}>
+              <div className={shellStyles.sheetTitleGroup}>
+                <h2 className={shellStyles.sheetTitle}>Invitations</h2>
+                <span className={shellStyles.countPill}>
+                  {invitations?.ok ? invitations.data.length : 0}
+                </span>
               </div>
-              <form action={inviteAction} className={`${styles.inlineForm} ${styles.form}`}>
-                <input type="hidden" name="id" value={id} />
-                <label className={styles.field} style={{ flex: '1 1 220px' }}>
-                  Email
-                  <input className={styles.input} name="email" type="email" required />
-                </label>
-                <label className={styles.field}>
-                  Role
-                  <select className={styles.select} name="role" defaultValue="viewer">
-                    <option value="viewer">Viewer</option>
-                    {isOwner ? <option value="manager">Manager</option> : null}
-                  </select>
-                </label>
-                <button className={styles.button} type="submit">
-                  Send invitation
-                </button>
-              </form>
+              <span className={shellStyles.rolePill}>Email invite</span>
+            </div>
 
-              {invitations?.ok && invitations.data.length > 0 ? (
-                <table className={styles.table} style={{ marginTop: 18 }}>
+            <form action={inviteAction} className={shellStyles.horizontalForm}>
+              <input type="hidden" name="id" value={id} />
+              <label className={`${shellStyles.field} ${shellStyles.fieldGrow}`}>
+                <span>Email</span>
+                <input
+                  className={shellStyles.input}
+                  name="email"
+                  type="email"
+                  placeholder="collaborator@example.com"
+                  required
+                />
+              </label>
+              <label className={shellStyles.field}>
+                <span>Role</span>
+                <select className={shellStyles.select} name="role" defaultValue="viewer">
+                  <option value="viewer">Viewer</option>
+                  {isOwner ? <option value="manager">Manager</option> : null}
+                </select>
+              </label>
+              <button className={shellStyles.primaryBtn} type="submit">
+                Send invitation
+              </button>
+            </form>
+
+            {invitations?.ok && invitations.data.length > 0 ? (
+              <div className={`${shellStyles.tableWrap} ${shellStyles.tableSpaced}`}>
+                <table className={shellStyles.editorialTable}>
                   <thead>
                     <tr>
                       <th scope="col">Email</th>
@@ -446,26 +415,27 @@ export default async function KnowledgeBasePage({
                     {invitations.data.map((invitation) => (
                       <tr key={invitation.id}>
                         <td>{invitation.email}</td>
-                        <td className={styles.role}>{invitation.role}</td>
-                        <td className={styles.muted}>
+                        <td>
+                          <span className={shellStyles.rolePill}>
+                            {formatRole(invitation.role)}
+                          </span>
+                        </td>
+                        <td className={shellStyles.memberMeta}>
                           {new Date(invitation.expiresAt).toLocaleDateString()}
                         </td>
                         <td>
-                          <div className={styles.actions}>
+                          <div className={shellStyles.rowActions}>
                             <form action={resendInvitationAction}>
                               <input type="hidden" name="id" value={id} />
                               <input type="hidden" name="invitationId" value={invitation.id} />
-                              <button className={styles.buttonSecondary} type="submit">
+                              <button className={shellStyles.secondaryBtn} type="submit">
                                 Resend
                               </button>
                             </form>
                             <form action={revokeInvitationAction}>
                               <input type="hidden" name="id" value={id} />
                               <input type="hidden" name="invitationId" value={invitation.id} />
-                              <button
-                                className={`${styles.buttonSecondary} ${styles.buttonDanger}`}
-                                type="submit"
-                              >
+                              <button className={shellStyles.dangerBtn} type="submit">
                                 Revoke
                               </button>
                             </form>
@@ -475,50 +445,57 @@ export default async function KnowledgeBasePage({
                     ))}
                   </tbody>
                 </table>
-              ) : (
-                <p className={styles.empty} style={{ marginTop: 16 }}>
-                  No pending invitations.
-                </p>
-              )}
-            </section>
-          ) : null}
-
-          {isOwner ? (
-            <section className={styles.card} id="join-links">
-              <div className={styles.cardHeader}>
-                <h2 className={styles.cardTitle}>Join links</h2>
-                <span className={styles.badge}>Owner</span>
               </div>
-              <p className={styles.empty}>
-                A join link can be used more than once until it expires or you revoke it.
-              </p>
-              <form action={createJoinLinkAction} className={`${styles.inlineForm} ${styles.form}`}>
-                <input type="hidden" name="id" value={id} />
-                <label className={styles.field}>
-                  Role
-                  <select className={styles.select} name="role" defaultValue="viewer">
-                    <option value="viewer">Viewer</option>
-                    <option value="manager">Manager</option>
-                  </select>
-                </label>
-                <label className={styles.field}>
-                  Expires in days
-                  <input
-                    className={styles.input}
-                    name="expiresInDays"
-                    type="number"
-                    min={1}
-                    max={30}
-                    defaultValue={7}
-                  />
-                </label>
-                <button className={styles.button} type="submit">
-                  Create link
-                </button>
-              </form>
+            ) : (
+              <p className={shellStyles.mutedCopySpaced}>No pending invitations.</p>
+            )}
+          </section>
+        ) : null}
 
-              {joinLinks?.ok && joinLinks.data.length > 0 ? (
-                <table className={styles.table} style={{ marginTop: 18 }}>
+        {isOwner ? (
+          <section className={shellStyles.sheetCard} id="join-links">
+            <div className={shellStyles.sheetHeader}>
+              <div className={shellStyles.sheetTitleGroup}>
+                <h2 className={shellStyles.sheetTitle}>Join links</h2>
+                <span className={shellStyles.countPill}>
+                  {joinLinks?.ok ? joinLinks.data.length : 0}
+                </span>
+              </div>
+              <span className={shellStyles.rolePill}>Owner</span>
+            </div>
+
+            <p className={`${shellStyles.mutedCopy} ${shellStyles.spacedIntro}`}>
+              A join link can be used more than once until it expires or you revoke it.
+            </p>
+
+            <form action={createJoinLinkAction} className={shellStyles.horizontalForm}>
+              <input type="hidden" name="id" value={id} />
+              <label className={shellStyles.field}>
+                <span>Role</span>
+                <select className={shellStyles.select} name="role" defaultValue="viewer">
+                  <option value="viewer">Viewer</option>
+                  <option value="manager">Manager</option>
+                </select>
+              </label>
+              <label className={shellStyles.field}>
+                <span>Expires in days</span>
+                <input
+                  className={shellStyles.input}
+                  name="expiresInDays"
+                  type="number"
+                  min={1}
+                  max={30}
+                  defaultValue={7}
+                />
+              </label>
+              <button className={shellStyles.primaryBtn} type="submit">
+                Create link
+              </button>
+            </form>
+
+            {joinLinks?.ok && joinLinks.data.length > 0 ? (
+              <div className={`${shellStyles.tableWrap} ${shellStyles.tableSpaced}`}>
+                <table className={shellStyles.editorialTable}>
                   <thead>
                     <tr>
                       <th scope="col">Role</th>
@@ -529,18 +506,17 @@ export default async function KnowledgeBasePage({
                   <tbody>
                     {joinLinks.data.map((link) => (
                       <tr key={link.id}>
-                        <td className={styles.role}>{link.role}</td>
-                        <td className={styles.muted}>
+                        <td>
+                          <span className={shellStyles.rolePill}>{formatRole(link.role)}</span>
+                        </td>
+                        <td className={shellStyles.memberMeta}>
                           {new Date(link.expiresAt).toLocaleDateString()}
                         </td>
                         <td>
                           <form action={revokeJoinLinkAction}>
                             <input type="hidden" name="id" value={id} />
                             <input type="hidden" name="joinLinkId" value={link.id} />
-                            <button
-                              className={`${styles.buttonSecondary} ${styles.buttonDanger}`}
-                              type="submit"
-                            >
+                            <button className={shellStyles.dangerBtn} type="submit">
                               Revoke
                             </button>
                           </form>
@@ -549,68 +525,154 @@ export default async function KnowledgeBasePage({
                     ))}
                   </tbody>
                 </table>
-              ) : (
-                <p className={styles.empty} style={{ marginTop: 16 }}>
-                  No active join links.
-                </p>
-              )}
-            </section>
-          ) : null}
-
-          {isOwner && managers.length > 0 ? (
-            <section className={styles.card}>
-              <div className={styles.cardHeader}>
-                <h2 className={styles.cardTitle}>Transfer ownership</h2>
-                <span className={styles.badge}>Owner only</span>
               </div>
-              <p className={styles.empty}>
-                Choose a Manager. They become Owner only after accepting; you become a Manager.
-              </p>
-              <form action={transferOwnershipAction} className={styles.inlineForm}>
-                <input type="hidden" name="id" value={id} />
-                <select
-                  className={styles.select}
-                  name="toUserId"
-                  defaultValue={managers[0]?.userId}
-                >
-                  {managers.map((manager) => (
-                    <option key={manager.userId} value={manager.userId}>
-                      {manager.displayName} ({manager.email})
-                    </option>
-                  ))}
-                </select>
-                <button className={styles.button} type="submit">
-                  Start transfer
-                </button>
-              </form>
-            </section>
-          ) : null}
+            ) : (
+              <p className={shellStyles.mutedCopySpaced}>No active join links.</p>
+            )}
+          </section>
+        ) : null}
 
-          {isOwner ? (
-            <section className={`${styles.card} ${styles.dangerCard}`}>
-              <h2 className={styles.cardTitle}>Delete Knowledge Base</h2>
-              <p className={styles.notice}>
-                This moves the Knowledge Base and its Notes here to Trash for 30 days. Notes shared
-                with other Knowledge Bases stay available there.
-              </p>
-              <form action={deleteKnowledgeBaseAction} className={styles.form}>
-                <input type="hidden" name="id" value={id} />
-                <input type="hidden" name="expectedName" value={knowledgeBase.name} />
-                <label className={styles.label}>
-                  Type {knowledgeBase.name} to confirm
-                  <input className={styles.input} name="confirmName" required />
-                </label>
+        {canManage && trash?.ok ? (
+          <section className={shellStyles.sheetCard} id="trash">
+            <div className={shellStyles.sheetHeader}>
+              <div className={shellStyles.sheetTitleGroup}>
+                <h2 className={shellStyles.sheetTitle}>Trash</h2>
+                <span className={shellStyles.countPill}>{trash.data.associations.length}</span>
+              </div>
+              <span className={shellStyles.rolePill}>30-day recovery</span>
+            </div>
+
+            {trash.data.associations.length === 0 ? (
+              <p className={shellStyles.mutedCopy}>No Notes are in Trash.</p>
+            ) : (
+              <ul className={shellStyles.noteList}>
+                {trash.data.associations.map((item) => {
+                  const days = Math.max(
+                    0,
+                    Math.ceil((new Date(item.purgeAfter).getTime() - Date.now()) / 86_400_000),
+                  );
+                  return (
+                    <li key={item.noteId} className={shellStyles.trashRow}>
+                      <span>
+                        <span className={shellStyles.trashTitle}>{item.noteTitle}</span>
+                        <span className={shellStyles.purgeBadge}>{days} days until purge</span>
+                      </span>
+                      <form action={restoreAssociationAction}>
+                        <input type="hidden" name="id" value={id} />
+                        <input type="hidden" name="noteId" value={item.noteId} />
+                        <button className={shellStyles.secondaryBtn} type="submit">
+                          Restore
+                        </button>
+                      </form>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+        ) : null}
+
+        {isOwner ? (
+          <section className={shellStyles.sheetCard} id="settings">
+            <div className={shellStyles.sheetHeader}>
+              <div className={shellStyles.sheetTitleGroup}>
+                <h2 className={shellStyles.sheetTitle}>Settings</h2>
+              </div>
+              <span className={shellStyles.rolePill}>Owner</span>
+            </div>
+
+            <form action={updateKnowledgeBaseAction} className={shellStyles.stackForm}>
+              <input type="hidden" name="id" value={id} />
+              <label className={shellStyles.field}>
+                <span>Name</span>
+                <input
+                  className={shellStyles.input}
+                  name="name"
+                  defaultValue={knowledgeBase.name}
+                  maxLength={120}
+                  required
+                />
+              </label>
+              <label className={shellStyles.field}>
+                <span>Description</span>
+                <textarea
+                  className={shellStyles.textarea}
+                  name="description"
+                  defaultValue={knowledgeBase.description ?? ''}
+                  maxLength={1000}
+                />
+              </label>
+              <div>
+                <button className={shellStyles.primaryBtn} type="submit">
+                  Save settings
+                </button>
+              </div>
+            </form>
+          </section>
+        ) : null}
+
+        {isOwner && managers.length > 0 ? (
+          <section className={shellStyles.sheetCard}>
+            <div className={shellStyles.sheetHeader}>
+              <div className={shellStyles.sheetTitleGroup}>
+                <h2 className={shellStyles.sheetTitle}>Transfer ownership</h2>
+              </div>
+              <span className={shellStyles.rolePill}>Owner only</span>
+            </div>
+            <p className={shellStyles.mutedCopy}>
+              Choose a Manager. They become Owner only after accepting; you become a Manager.
+            </p>
+            <form action={transferOwnershipAction} className={shellStyles.transferRow}>
+              <input type="hidden" name="id" value={id} />
+              <select
+                className={`${shellStyles.select} ${shellStyles.transferSelect}`}
+                name="toUserId"
+                defaultValue={managers[0]?.userId}
+              >
+                {managers.map((manager) => (
+                  <option key={manager.userId} value={manager.userId}>
+                    {manager.displayName} ({manager.email})
+                  </option>
+                ))}
+              </select>
+              <button className={shellStyles.primaryBtn} type="submit">
+                Start transfer
+              </button>
+            </form>
+          </section>
+        ) : null}
+
+        {isOwner ? (
+          <section className={`${shellStyles.sheetCard} ${shellStyles.dangerSheet}`}>
+            <div className={shellStyles.sheetHeader}>
+              <div className={shellStyles.sheetTitleGroup}>
+                <h2 className={shellStyles.sheetTitle}>Delete Knowledge Base</h2>
+              </div>
+              <span className={shellStyles.rolePill}>Danger zone</span>
+            </div>
+            <p className={shellStyles.dangerLead}>
+              This moves the Knowledge Base and its Notes here to Trash for 30 days. Notes shared
+              with other Knowledge Bases stay available there.
+            </p>
+            <form action={deleteKnowledgeBaseAction} className={shellStyles.stackForm}>
+              <input type="hidden" name="id" value={id} />
+              <input type="hidden" name="expectedName" value={knowledgeBase.name} />
+              <label className={shellStyles.field}>
+                <span>Type {knowledgeBase.name} to confirm</span>
+                <input className={shellStyles.input} name="confirmName" required />
+              </label>
+              <div>
                 <button
-                  className={`${styles.buttonSecondary} ${styles.buttonDanger}`}
+                  className={`${shellStyles.dangerBtn} ${shellStyles.dangerBtnSolid}`}
                   type="submit"
                 >
                   Move Knowledge Base to Trash
                 </button>
-              </form>
-            </section>
-          ) : null}
-        </section>
+              </div>
+            </form>
+          </section>
+        ) : null}
       </div>
-    </main>
+    </KnowledgeBaseShell>
   );
 }

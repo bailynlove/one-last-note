@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { BrandMark } from '../../../components/Icons';
+import { NewKnowledgeBaseCard } from '../../../components/NewKnowledgeBaseCard';
+import styles from '../../../components/new-kb-window.module.css';
 import { readSessionToken } from '../../../lib/session';
-import styles from '../../workspace.module.css';
-import { createKnowledgeBaseAction } from '../actions';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'New Knowledge Base' };
@@ -19,37 +21,23 @@ export default async function NewKnowledgeBasePage({
   const { error } = await searchParams;
 
   return (
-    <main className={styles.page}>
-      <div className={styles.topbar}>
-        <a className={styles.brand} href="/">
-          one last note
-        </a>
-        <a className={styles.textButton} href="/">
-          Back to workspace
-        </a>
+    <div className={styles.standaloneStage}>
+      <div className={styles.atmosphere} aria-hidden="true">
+        <div className={`${styles.lightOrb} ${styles.orbCobalt}`} />
+        <div className={`${styles.lightOrb} ${styles.orbWarm}`} />
+        <div className={`${styles.lightOrb} ${styles.orbSky}`} />
       </div>
-      <section className={styles.main}>
-        <h1 className={styles.heading}>New Knowledge Base</h1>
-        <p className={styles.lede}>
-          A Knowledge Base holds Notes, people, and the context around them. You will be its Owner.
-        </p>
-        {error ? <p className={`${styles.notice} ${styles.error}`}>{error}</p> : null}
-        <form action={createKnowledgeBaseAction} className={`${styles.card} ${styles.form}`}>
-          <label className={styles.field}>
-            Name
-            <input className={styles.input} name="name" required maxLength={120} />
-          </label>
-          <label className={styles.field}>
-            Description <span className={styles.muted}>(optional)</span>
-            <textarea className={styles.textarea} name="description" maxLength={1000} />
-          </label>
-          <div>
-            <button className={styles.button} type="submit">
-              Create Knowledge Base
-            </button>
-          </div>
-        </form>
-      </section>
-    </main>
+
+      <header className={styles.standaloneHeader}>
+        <Link href="/" className={styles.standaloneBrand}>
+          <BrandMark size={19} />
+          <span>One Last Note</span>
+        </Link>
+      </header>
+
+      <main className={styles.standaloneCenter}>
+        <NewKnowledgeBaseCard error={error} />
+      </main>
+    </div>
   );
 }

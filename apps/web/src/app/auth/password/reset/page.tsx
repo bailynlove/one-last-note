@@ -1,5 +1,7 @@
 import { headers } from 'next/headers';
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { BrandMark } from '../../../../components/Icons';
 import { resetPassword } from '../../../../lib/auth';
 import styles from '../../../page.module.css';
 
@@ -39,7 +41,10 @@ export default async function ResetPasswordPage({ searchParams }: ResetPasswordP
 
   return (
     <main className={styles.page}>
-      <p className={styles.eyebrow}>one last note</p>
+      <Link href="/" className={styles.eyebrowLink}>
+        <BrandMark size={18} />
+        <span>One Last Note</span>
+      </Link>
       <h1 className={styles.title}>Choose a new password</h1>
       <p className={styles.lede}>
         Use between 9 and 128 characters. Resetting your password signs out other sessions.

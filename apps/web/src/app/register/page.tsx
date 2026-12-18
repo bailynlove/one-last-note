@@ -1,7 +1,9 @@
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { AuthShell } from '../../components/AuthShell';
 import { registerPassword, requestPasswordVerification } from '../../lib/auth';
 import styles from '../page.module.css';
+import { RegisterCard } from './RegisterCard';
 
 export const dynamic = 'force-dynamic';
 
@@ -44,13 +46,7 @@ export default async function RegisterPage({ searchParams }: RegisterPageProps) 
   }
 
   return (
-    <main className={styles.page}>
-      <p className={styles.eyebrow}>one last note</p>
-      <h1 className={styles.title}>Create your account</h1>
-      <p className={styles.lede}>
-        Use at least 9 characters for your password. We will email you a verification link.
-      </p>
-
+    <AuthShell>
       {params.sent ? (
         <p className={styles.notice} role="status">
           If this is a new address, a verification link is on its way. It expires in 24 hours.
@@ -71,74 +67,7 @@ export default async function RegisterPage({ searchParams }: RegisterPageProps) 
         </p>
       ) : null}
 
-      <section className={styles.card} aria-labelledby="register-heading">
-        <header className={styles.cardHeader}>
-          <h2 className={styles.cardTitle} id="register-heading">
-            Account details
-          </h2>
-        </header>
-        <form className={styles.authForm} action={register}>
-          <label className={styles.field}>
-            <span>Email</span>
-            <input
-              className={styles.input}
-              name="email"
-              type="email"
-              autoComplete="email"
-              placeholder="you@example.com"
-              required
-            />
-          </label>
-          <label className={styles.field}>
-            <span>Password</span>
-            <input
-              className={styles.input}
-              name="password"
-              type="password"
-              autoComplete="new-password"
-              minLength={9}
-              maxLength={128}
-              required
-            />
-          </label>
-          <label className={styles.field}>
-            <span>Confirm password</span>
-            <input
-              className={styles.input}
-              name="confirmation"
-              type="password"
-              autoComplete="new-password"
-              minLength={9}
-              maxLength={128}
-              required
-            />
-          </label>
-          <button className={styles.button} type="submit">
-            Create account
-          </button>
-        </form>
-      </section>
-
-      <section className={styles.card} aria-labelledby="resend-heading">
-        <header className={styles.cardHeader}>
-          <h2 className={styles.cardTitle} id="resend-heading">
-            Need another verification link?
-          </h2>
-        </header>
-        <form className={styles.authForm} action={resend}>
-          <label className={styles.field}>
-            <span>Email</span>
-            <input className={styles.input} name="email" type="email" required />
-          </label>
-          <button className={styles.button} type="submit">
-            Resend verification
-          </button>
-        </form>
-      </section>
-
-      <p className={styles.footer}>
-        Already have an account? <a href="/login">Sign in</a>
-      </p>
-    </main>
+      <RegisterCard initialResend={Boolean(params.resent)} register={register} resend={resend} />
+    </AuthShell>
   );
 }

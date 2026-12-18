@@ -1,31 +1,40 @@
 .graphWrap {
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: 16px;
   background: var(--surface);
   overflow: hidden;
+  box-shadow: 0 4px 16px rgba(17, 19, 22, 0.03);
 }
 
 .controls {
   display: flex;
   margin: 0;
-  border-radius: 0;
-  border-left: 0;
-  border-right: 0;
-  border-top: 0;
   flex-wrap: wrap;
   gap: 8px;
   align-items: center;
-  padding: 10px 12px;
+  padding: 12px 16px;
   border-bottom: 1px solid var(--border);
+  background: rgba(250, 250, 247, 0.8);
 }
 
 .controls button {
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-emphasis);
   background: var(--surface);
-  border-radius: 8px;
-  padding: 5px 10px;
+  color: var(--text);
+  border-radius: 999px;
+  padding: 5px 12px;
   font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
   cursor: pointer;
+  transition:
+    border-color 140ms ease-out,
+    color 140ms ease-out;
+}
+
+.controls button:hover {
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .hint {
@@ -47,7 +56,7 @@
 }
 
 .edge {
-  stroke: var(--border);
+  stroke: var(--border-emphasis);
   stroke-width: 1.5;
 }
 
@@ -58,19 +67,22 @@
 
 .node {
   fill: var(--surface);
-  stroke: var(--border);
+  stroke: var(--border-emphasis);
   stroke-width: 1.5;
-  transition: fill 120ms ease;
+  transition:
+    fill 140ms ease,
+    stroke 140ms ease;
 }
 
 .nodeLink:hover .node,
 .nodeLink:focus-visible .node {
-  fill: #e4efe2;
+  fill: var(--accent-soft);
+  stroke: var(--accent);
 }
 
 .selected {
   fill: var(--accent);
-  stroke: #214f42;
+  stroke: var(--accent-deep);
   stroke-width: 3;
 }
 
@@ -90,9 +102,10 @@
   flex-wrap: wrap;
   gap: 16px;
   margin: 0;
-  padding: 10px 14px;
+  padding: 12px 16px;
   list-style: none;
   border-top: 1px solid var(--border);
+  background: var(--background);
   color: var(--muted);
   font-size: 12px;
 }
@@ -101,7 +114,7 @@
   display: inline-block;
   width: 20px;
   margin-right: 5px;
-  border-top: 2px solid var(--border);
+  border-top: 2px solid var(--border-emphasis);
   vertical-align: middle;
 }
 
@@ -111,25 +124,25 @@
 }
 
 .edgeRelated {
-  stroke: #3f7d6a;
+  stroke: #1d4ed8;
 }
 
 .edgeReferences {
-  stroke: #6b5aa6;
+  stroke: #0284c7;
 }
 
 .edgeSupersedes {
-  stroke: #a05a3c;
+  stroke: #b45309;
 }
 
 .legendLine.edgeRelated {
-  border-color: #3f7d6a;
+  border-color: #1d4ed8;
 }
 
 .legendLine.edgeReferences {
-  border-color: #6b5aa6;
+  border-color: #0284c7;
 }
 
 .legendLine.edgeSupersedes {
-  border-color: #a05a3c;
+  border-color: #b45309;
 }

@@ -1,0 +1,521 @@
+.triggerBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  flex-shrink: 0;
+  height: 42px;
+  padding: 0 18px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  background: var(--ink-btn-bg);
+  color: #ffffff;
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: var(--ink-btn-shadow);
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    background 180ms ease-out,
+    box-shadow 180ms ease-out;
+}
+
+.triggerBtn:hover {
+  transform: translateY(-1px);
+  background: var(--ink-btn-bg-hover);
+  box-shadow: var(--ink-btn-shadow-hover);
+}
+
+/* ---------- Modal Overlay ---------- */
+
+.modalLayer {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+
+.modalBackdrop {
+  position: fixed;
+  inset: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: rgba(20, 23, 28, 0.24);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  cursor: pointer;
+  animation: backdropIn 180ms ease-out both;
+}
+
+.modalWindow {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 540px;
+  animation: windowEnter 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes backdropIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes windowEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* ---------- Liquid Glass Window Card ---------- */
+
+.windowCard {
+  position: relative;
+  width: 100%;
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  border-radius: 24px;
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.88) 0%, rgba(248, 250, 254, 0.78) 100%);
+  backdrop-filter: blur(32px) saturate(190%);
+  -webkit-backdrop-filter: blur(32px) saturate(190%);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.98),
+    inset 0 -1px 0 rgba(20, 23, 28, 0.06),
+    0 28px 80px rgba(17, 19, 22, 0.16),
+    0 4px 16px rgba(17, 19, 22, 0.06);
+  overflow: hidden;
+  color: var(--text);
+}
+
+.windowHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 22px 24px 16px;
+  border-bottom: 1px solid var(--border-soft);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.65) 0%, rgba(255, 255, 255, 0.25) 100%);
+}
+
+.windowTitleGroup {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  min-width: 0;
+}
+
+.windowIconBadge {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border: 1px solid rgba(29, 78, 216, 0.18);
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(232, 240, 254, 0.95) 0%, rgba(219, 234, 254, 0.8) 100%);
+  color: var(--accent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 4px 12px rgba(29, 78, 216, 0.1);
+}
+
+.windowHeadingText {
+  display: grid;
+  gap: 4px;
+}
+
+.windowTitle {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 24px;
+  font-weight: 500;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  color: var(--text);
+}
+
+.windowSubtitle {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.48;
+}
+
+.closeBtn {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid rgba(20, 23, 28, 0.1);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.78);
+  color: var(--muted);
+  cursor: pointer;
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 2px 6px rgba(17, 19, 22, 0.05);
+  transition:
+    border-color 150ms ease-out,
+    color 150ms ease-out,
+    background-color 150ms ease-out,
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.closeBtn:hover {
+  border-color: var(--border-emphasis);
+  background: #ffffff;
+  color: var(--text);
+  transform: scale(1.04);
+}
+
+/* Segmented Liquid Glass Mode Switcher */
+
+.tabBarWrap {
+  padding: 14px 24px 0;
+}
+
+.tabBar {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  padding: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  border-radius: 14px;
+  background: rgba(232, 230, 222, 0.68);
+  box-shadow: inset 0 1px 2px rgba(17, 19, 22, 0.07);
+}
+
+.tabThumb {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  bottom: 4px;
+  width: calc((100% - 8px) / 2);
+  border: 1px solid rgba(255, 255, 255, 0.96);
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(246, 248, 253, 0.9) 100%);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 3px 10px rgba(17, 19, 22, 0.08);
+  transform: translateX(calc(var(--tab-idx, 0) * 100%));
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.tabBtn {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 160ms ease-out;
+}
+
+.tabBtn:hover {
+  color: var(--text);
+}
+
+.tabBtnActive {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* Form Body & Tactile Dropzone */
+
+.windowForm {
+  display: grid;
+}
+
+.windowBody {
+  display: grid;
+  gap: 16px;
+  padding: 18px 24px 20px;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+}
+
+.fieldLabelRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fieldLabel {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.fieldOptional {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.input {
+  width: 100%;
+  min-width: 0;
+  height: 42px;
+  padding: 0 13px;
+  border: 1px solid var(--border-emphasis);
+  border-radius: 12px;
+  background: #f6f4ee;
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  box-shadow: inset 0 1px 2px rgba(20, 23, 28, 0.04);
+  transition:
+    border-color 160ms ease-out,
+    background-color 160ms ease-out,
+    box-shadow 160ms ease-out;
+}
+
+.input::placeholder {
+  color: #7c828f;
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--accent);
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14);
+}
+
+.dropzone {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 16px;
+  border: 1.5px dashed var(--border-emphasis);
+  border-radius: 16px;
+  background: rgba(246, 244, 238, 0.72);
+  cursor: pointer;
+  transition:
+    border-color 160ms ease-out,
+    background-color 160ms ease-out,
+    box-shadow 160ms ease-out;
+}
+
+.dropzone:hover {
+  border-color: var(--accent);
+  background: rgba(255, 255, 255, 0.85);
+}
+
+.dropzone:focus-within {
+  border-color: var(--accent);
+  border-style: solid;
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14);
+}
+
+.dropzoneSelected {
+  border-style: solid;
+  border-color: rgba(29, 78, 216, 0.36);
+  background: rgba(238, 244, 255, 0.72);
+}
+
+.dropzoneInput {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.dropzoneIcon {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  border-radius: 11px;
+  background: #ffffff;
+  color: var(--accent);
+  box-shadow: 0 2px 8px rgba(17, 19, 22, 0.05);
+}
+
+.dropzoneText {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.dropzoneTitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.dropzoneMeta {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.infoStrip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin: 0;
+  padding: 10px 13px;
+  list-style: none;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: 12px;
+  background: rgba(236, 234, 226, 0.56);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.infoItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.infoDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0.75;
+}
+
+.windowFooter {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 16px 24px 20px;
+  border-top: 1px solid var(--border-soft);
+  background: rgba(255, 255, 255, 0.45);
+}
+
+.cancelBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--border-emphasis);
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.86);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 1px 2px rgba(17, 19, 22, 0.04);
+  transition:
+    border-color 150ms ease-out,
+    color 150ms ease-out,
+    background-color 150ms ease-out;
+}
+
+.cancelBtn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: #ffffff;
+}
+
+.submitBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 40px;
+  padding: 0 18px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 11px;
+  background: var(--ink-btn-bg);
+  color: #ffffff;
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: var(--ink-btn-shadow);
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    background 180ms ease-out,
+    box-shadow 180ms ease-out,
+    opacity 150ms ease-out;
+}
+
+.submitBtn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  background: var(--ink-btn-bg-hover);
+  box-shadow: var(--ink-btn-shadow-hover);
+}
+
+.submitBtn:disabled {
+  opacity: 0.72;
+  cursor: progress;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modalBackdrop,
+  .modalWindow,
+  .tabThumb {
+    animation: none;
+    transition: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .windowHeader {
+    padding: 18px 18px 14px;
+  }
+
+  .tabBarWrap {
+    padding: 12px 18px 0;
+  }
+
+  .windowBody {
+    padding: 16px 18px 18px;
+  }
+
+  .windowFooter {
+    padding: 14px 18px 18px;
+  }
+}

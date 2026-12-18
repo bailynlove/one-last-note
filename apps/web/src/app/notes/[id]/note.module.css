@@ -8,51 +8,60 @@
 
 .notice {
   margin: 0;
-  border: thin solid var(--border);
-  border-left: var(--spacing-1) solid var(--accent);
-  border-radius: var(--radius-md);
-  background: var(--selected);
+  border: 1px solid rgba(29, 78, 216, 0.16);
+  border-left: 3px solid var(--accent);
+  border-radius: 12px;
+  background: var(--accent-soft);
   color: var(--text);
-  padding: var(--spacing-3) var(--spacing-4);
+  padding: 12px 16px;
+  font-size: 13.5px;
 }
 
 .error {
+  border-color: rgba(180, 35, 24, 0.22);
   border-left-color: var(--danger);
+  background: var(--danger-soft);
   color: var(--danger);
 }
 
 .detailSection {
   min-width: 0;
-  scroll-margin-top: var(--spacing-5);
+  scroll-margin-top: 84px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border);
 }
 
 .form {
   display: grid;
-  gap: var(--spacing-3);
+  gap: 14px;
   width: 100%;
   max-width: 40rem;
 }
 
 .field {
   display: grid;
-  gap: var(--spacing-1);
+  gap: 6px;
   color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .input {
   width: 100%;
   min-width: 0;
-  border: thin solid var(--border-emphasis);
-  border-radius: var(--radius-md);
+  border: 1px solid var(--border-emphasis);
+  border-radius: 10px;
   background: var(--surface);
   color: var(--text);
-  padding: var(--spacing-2) var(--spacing-3);
+  padding: 9px 12px;
   font: inherit;
+  font-weight: 400;
 }
 
 .input:focus-visible {
-  outline: medium solid var(--accent);
-  outline-offset: var(--spacing-1);
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14);
 }
 
 .list {
@@ -66,10 +75,10 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--spacing-4);
+  gap: 16px;
   min-width: 0;
-  border-bottom: thin solid var(--border-soft);
-  padding-block: var(--spacing-3);
+  border-bottom: 1px solid var(--border-soft);
+  padding-block: 14px;
 }
 
 .listRow:last-child {
@@ -88,6 +97,6 @@
   .listRow {
     align-items: flex-start;
     flex-direction: column;
-    gap: var(--spacing-2);
+    gap: 8px;
   }
 }

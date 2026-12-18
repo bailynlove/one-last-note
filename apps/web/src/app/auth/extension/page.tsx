@@ -1,6 +1,7 @@
 import { isExtensionRedirectUri, isPkceChallenge } from '@oln/domain';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { BrandMark } from '../../../components/Icons';
 import { authRequest, fetchSessionUser } from '../../../lib/auth';
 import { readSessionToken } from '../../../lib/session';
 import styles from '../../page.module.css';
@@ -62,7 +63,10 @@ export default async function ExtensionAuthPage({ searchParams }: ExtensionAuthP
 
   return (
     <main className={styles.page}>
-      <p className={styles.eyebrow}>one last note</p>
+      <Link href="/" className={styles.eyebrowLink}>
+        <BrandMark size={18} />
+        <span>One Last Note</span>
+      </Link>
       <h1 className={styles.title}>Chrome Saver</h1>
       <p className={styles.lede}>
         The Saver asks to use your signed-in account to capture pages into a Knowledge Base you

@@ -1,12 +1,15 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
+import { AddNoteTrigger } from '../../../../components/AddNoteModal';
+import { ArrowRightIcon } from '../../../../components/Icons';
+import { KnowledgeBaseShell } from '../../../../components/KnowledgeBaseShell';
+import shellStyles from '../../../../components/kb-shell.module.css';
+import { fetchSessionUser } from '../../../../lib/auth';
 import { getKnowledgeBase } from '../../../../lib/knowledge-bases';
-import { formatBytes, listNotes } from '../../../../lib/notes';
+import { fileTypeChip, formatBytes, listNotes } from '../../../../lib/notes';
 import { readSessionToken } from '../../../../lib/session';
-import { uploadNoteAction } from '../../../notes/actions';
-import { capturePageAction } from '../../../notes/capture-actions';
 import styles from '../../../workspace.module.css';
-import { KnowledgeBaseNav } from '../KnowledgeBaseNav';
 
 export const dynamic = 'force-dynamic';
 
@@ -26,7 +29,10 @@ export default async function KnowledgeBaseNotesPage({
   if (!token) {
     redirect(`/login?next=/knowledge-bases/${id}/notes`);
   }
-  const access = await getKnowledgeBase(token, id);
+  const [access, currentUser] = await Promise.all([
+    getKnowledgeBase(token, id),
+    fetchSessionUser(token),
+  ]);
   if (!access.ok) {
     if (access.status === 404) notFound();
     return (
@@ -43,112 +49,93 @@ export default async function KnowledgeBaseNotesPage({
   const backToNotes = `/knowledge-bases/${id}/notes`;
 
   return (
-    <main className={styles.page}>
-      <div className={styles.topbar}>
-        <a className={styles.brand} href="/">
-          one last note
-        </a>
-        <div className={styles.identity}>
-          <a className={styles.textButton} href="/">
-            All Knowledge Bases
-          </a>
-          <span className={styles.role}>{knowledgeBase.role}</span>
-        </div>
-      </div>
-
-      <div className={styles.layout}>
-        <KnowledgeBaseNav id={id} role={knowledgeBase.role} active="notes" />
-
-        <section className={styles.main}>
-          <h1 className={styles.heading}>{knowledgeBase.name}</h1>
-          <p className={styles.lede}>
+    <KnowledgeBaseShell
+      id={id}
+      name={knowledgeBase.name}
+      role={knowledgeBase.role}
+      active="notes"
+      displayName={currentUser?.displayName}
+      counts={{ notes: notes.ok ? notes.data.length : undefined }}
+    >
+      <header className={shellStyles.pageHeader}>
+        <div>
+          <p className={shellStyles.headerKicker}>NOTES · {knowledgeBase.name}</p>
+          <h1 className={shellStyles.heading}>Notes</h1>
+          <p className={shellStyles.lede}>
             Every Note in this Knowledge Base, newest first. Notes keep their Revisions when they
             are shared with another Knowledge Base.
           </p>
+        </div>
 
-          {typeof query.error === 'string' ? (
-            <p className={`${styles.notice} ${styles.error}`}>{query.error}</p>
-          ) : null}
+        {canManage ? (
+          <div className={shellStyles.headerActions}>
+            <AddNoteTrigger knowledgeBaseId={id} returnTo={backToNotes} />
+          </div>
+        ) : null}
+      </header>
 
-          {notes.ok ? (
-            <section className={styles.card}>
-              <div className={styles.cardHeader}>
-                <h2 className={styles.cardTitle}>Notes</h2>
-                <span className={styles.badge}>{notes.data.length}</span>
-              </div>
-              {notes.data.length === 0 ? (
-                <p className={styles.empty}>
-                  No Notes yet. Upload a PDF, image, HTML, or text original to start.
-                </p>
-              ) : (
-                <ul className={styles.plainList}>
-                  {notes.data.map((note) => (
-                    <li key={note.id}>
-                      <a className={styles.textButton} href={`/notes/${note.id}?kb=${id}`}>
-                        {note.title}
-                      </a>{' '}
-                      {note.latestRevision ? (
-                        <span className={styles.muted}>
-                          {note.latestRevision.originalFilename} ·{' '}
-                          {formatBytes(note.latestRevision.byteSize)} · {note.latestRevision.status}
-                        </span>
-                      ) : null}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
+      {typeof query.error === 'string' ? (
+        <p className={shellStyles.errorBanner} role="alert">
+          {query.error}
+        </p>
+      ) : null}
+
+      {notes.ok ? (
+        <section className={shellStyles.sheetCard}>
+          <div className={shellStyles.sheetHeader}>
+            <div className={shellStyles.sheetTitleGroup}>
+              <h2 className={shellStyles.sheetTitle}>All Notes</h2>
+              <span className={shellStyles.countPill}>{notes.data.length}</span>
+            </div>
+          </div>
+          {notes.data.length === 0 ? (
+            <div className={shellStyles.emptyWell}>
+              No Notes yet.{' '}
+              {canManage
+                ? 'Use + Add Note above to upload a file or capture a web page.'
+                : 'Notes added by Managers or the Owner will appear here.'}
+            </div>
           ) : (
-            <p className={`${styles.notice} ${styles.error}`}>{notes.detail}</p>
+            <ul className={shellStyles.noteList}>
+              {notes.data.map((note) => (
+                <li key={note.id} className={shellStyles.noteRow}>
+                  <div className={shellStyles.noteRowMain}>
+                    <span className={shellStyles.fileKindChip}>
+                      {fileTypeChip(note.latestRevision?.originalFilename)}
+                    </span>
+                    <div className={shellStyles.noteRowText}>
+                      <Link
+                        className={shellStyles.noteTitleLink}
+                        href={`/notes/${note.id}?kb=${id}`}
+                      >
+                        {note.title}
+                      </Link>
+                      {note.latestRevision ? (
+                        <div className={shellStyles.noteMeta}>
+                          <span>{note.latestRevision.originalFilename}</span>
+                          <span aria-hidden="true">·</span>
+                          <span>{formatBytes(note.latestRevision.byteSize)}</span>
+                          <span className={shellStyles.statusChip}>
+                            {note.latestRevision.status}
+                          </span>
+                        </div>
+                      ) : null}
+                    </div>
+                  </div>
+                  <Link className={shellStyles.openActionLink} href={`/notes/${note.id}?kb=${id}`}>
+                    <span>Open</span>
+                    <ArrowRightIcon size={14} />
+                  </Link>
+                </li>
+              ))}
+            </ul>
           )}
-
-          {canManage ? (
-            <section className={styles.card}>
-              <div className={styles.cardHeader}>
-                <h2 className={styles.cardTitle}>Add Notes</h2>
-              </div>
-              <form action={capturePageAction} className={styles.form}>
-                <input type="hidden" name="knowledgeBaseId" value={id} />
-                <input type="hidden" name="returnTo" value={backToNotes} />
-                <label className={styles.label}>
-                  Capture a web page
-                  <input
-                    className={styles.input}
-                    name="url"
-                    type="url"
-                    placeholder="https://example.com/article"
-                    required
-                  />
-                </label>
-                <button className={styles.button} type="submit">
-                  Capture page
-                </button>
-              </form>
-              <form action={uploadNoteAction} className={styles.form} encType="multipart/form-data">
-                <input type="hidden" name="knowledgeBaseId" value={id} />
-                <input type="hidden" name="returnTo" value={backToNotes} />
-                <label className={styles.label}>
-                  Title (optional)
-                  <input className={styles.input} name="title" maxLength={200} />
-                </label>
-                <label className={styles.label}>
-                  Original
-                  <input
-                    className={styles.input}
-                    type="file"
-                    name="file"
-                    required
-                    accept=".pdf,.md,.markdown,.txt,.html,.htm,.png,.jpg,.jpeg,.gif,.webp"
-                  />
-                </label>
-                <button className={styles.button} type="submit">
-                  Upload Note
-                </button>
-              </form>
-            </section>
-          ) : null}
         </section>
-      </div>
-    </main>
+      ) : (
+        <p className={shellStyles.errorBanner} role="alert">
+          {notes.detail}
+        </p>
+      )}
+    </KnowledgeBaseShell>
   );
 }

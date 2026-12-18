@@ -2,6 +2,8 @@ import type { RelationGraph } from '@oln/domain';
 import { RELATION_LABELS, RELATION_TYPES } from '@oln/domain';
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
+import { KnowledgeBaseShell } from '../../../../components/KnowledgeBaseShell';
+import shellStyles from '../../../../components/kb-shell.module.css';
 import { RelationGraph as RelationGraphView } from '../../../../components/RelationGraph';
 import { fetchSessionUser } from '../../../../lib/auth';
 import { getKnowledgeBase } from '../../../../lib/knowledge-bases';
@@ -89,7 +91,7 @@ export default async function RelationsPage({
     if (access.status === 404) notFound();
     return <main className={styles.page}>{access.detail}</main>;
   }
-  await fetchSessionUser(token);
+  const currentUser = await fetchSessionUser(token);
   const canManage = access.data.role === 'owner' || access.data.role === 'manager';
   const revision = one(query.revision) || 'current';
   const filter = {
@@ -100,7 +102,21 @@ export default async function RelationsPage({
   };
   const returnTo = serialize(query);
   const result = await fetchRelationGraph(token, id, filter);
-  if (!result.ok) return <main className={styles.page}>{result.detail}</main>;
+  if (!result.ok) {
+    return (
+      <KnowledgeBaseShell
+        id={id}
+        name={access.data.name}
+        role={access.data.role}
+        active="relations"
+        displayName={currentUser?.displayName}
+      >
+        <p className={shellStyles.errorBanner} role="alert">
+          {result.detail}
+        </p>
+      </KnowledgeBaseShell>
+    );
+  }
   const graph = result.data;
   const search: Record<string, string> = {};
   for (const key of ['view', 'note', 'type', 'origin', 'revision', 'q', 'expanded', 'page']) {
@@ -145,40 +161,43 @@ export default async function RelationsPage({
   }
 
   return (
-    <main className={styles.page}>
-      <div className={styles.topbar}>
-        <a className={styles.brand} href="/">
-          one last note
-        </a>
-        <div className={styles.identity}>
-          <a className={styles.textButton} href={`/knowledge-bases/${id}`}>
-            {access.data.name}
-          </a>
-          <span className={styles.role}>{access.data.role}</span>
-        </div>
-      </div>
-
-      <header className={styles.pageHeader}>
+    <KnowledgeBaseShell
+      id={id}
+      name={access.data.name}
+      role={access.data.role}
+      active="relations"
+      displayName={currentUser?.displayName}
+      counts={{ notes: graph.notes.length }}
+    >
+      <header className={shellStyles.pageHeader}>
         <div>
-          <p className={styles.eyebrow}>Relation page</p>
-          <h1>{access.data.name}</h1>
-          <p className={styles.lede}>
+          <p className={shellStyles.headerKicker}>RELATIONS · {access.data.name}</p>
+          <h1 className={shellStyles.heading}>Relations</h1>
+          <p className={shellStyles.lede}>
             Manual Relations persist across Revisions. Content references belong to the Revision
             they were found in.
           </p>
         </div>
-        <div className={styles.headerActions}>
-          <a className={styles.secondaryButton} href={filterHref({ view: 'graph' })}>
+        <div className={shellStyles.headerActions}>
+          <a
+            className={view === 'graph' ? shellStyles.primaryBtn : shellStyles.secondaryBtn}
+            href={filterHref({ view: 'graph' })}
+          >
             Graph
           </a>
-          <a className={styles.secondaryButton} href={filterHref({ view: 'list' })}>
+          <a
+            className={view === 'list' ? shellStyles.primaryBtn : shellStyles.secondaryBtn}
+            href={filterHref({ view: 'list' })}
+          >
             Accessible list
           </a>
         </div>
       </header>
 
       {one(query.error) ? (
-        <p className={`${styles.notice} ${styles.error}`}>{one(query.error)}</p>
+        <p className={shellStyles.errorBanner} role="alert">
+          {one(query.error)}
+        </p>
       ) : null}
 
       <form className={styles.relationFilters} method="get">
@@ -233,16 +252,19 @@ export default async function RelationsPage({
         </p>
       ) : null}
       {graph.notes.length === 0 ? (
-        <section className={styles.emptyState}>
-          <h2>{filter.query ? 'No Notes match' : 'No Notes yet'}</h2>
-          <p>
+        <section className={shellStyles.sheetCard}>
+          <div className={shellStyles.sheetHeader}>
+            <div className={shellStyles.sheetTitleGroup}>
+              <h2 className={shellStyles.sheetTitle}>
+                {filter.query ? 'No Notes match' : 'No Notes yet'}
+              </h2>
+            </div>
+          </div>
+          <div className={shellStyles.emptyWell}>
             {filter.query
               ? 'Try a different title or clear the search.'
-              : 'Add Notes before drawing Relations.'}
-          </p>
-          <a className={styles.secondaryButton} href={`/knowledge-bases/${id}`}>
-            Back to the Knowledge Base
-          </a>
+              : 'Add Notes to this Knowledge Base before drawing Relations.'}
+          </div>
         </section>
       ) : (
         <div className={styles.relationLayout}>
@@ -453,6 +475,6 @@ export default async function RelationsPage({
           </aside>
         </div>
       )}
-    </main>
+    </KnowledgeBaseShell>
   );
 }
