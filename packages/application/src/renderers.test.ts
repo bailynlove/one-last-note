@@ -57,6 +57,9 @@ describe('built-in renderers', () => {
   const titleShellHtml =
     '<html><head><title>Report</title></head><body><header>A</header><main></main><script>mount()</script></body></html>';
   const moduleShellHtml = '<main id="app"></main><script type="module">mount()</script>';
+  const dialogShellHtml =
+    '<title>App</title><nav>Menu</nav><main id="app"></main><dialog><button>Close</button><img id="large"></dialog><script>mountApp()</script>';
+  const scriptInDialogHtml = '<dialog><script>mount()</script></dialog><main></main>';
   const staticHtml =
     '<!doctype html><header>Weekly report</header><nav>Menu</nav><main><h1>Report</h1><p>Report body</p></main><script>window.analytics = true;</script>';
 
@@ -65,6 +68,12 @@ describe('built-in renderers', () => {
     ['header/nav', headerShellHtml, '<header>Site header</header><nav>Menu</nav><main></main>'],
     ['title/header', titleShellHtml, 'Report<header>A</header><main></main>'],
     ['module', moduleShellHtml, '<main></main>'],
+    [
+      'closed dialog and placeholder image',
+      dialogShellHtml,
+      'App<nav>Menu</nav><main></main>Close<img />',
+    ],
+    ['script inside a closed dialog', scriptInDialogHtml, '<main></main>'],
   ] as const)(
     'warns when sanitizing a JavaScript-rendered %s HTML shell leaves no meaningful body content',
     (_name, source, sanitized) => {
@@ -119,6 +128,16 @@ describe('built-in renderers', () => {
       '<nav title="&lt;script&gt;">Page</nav><main></main>',
     ],
     [
+      'an open dialog with real content',
+      '<dialog open><p>Visible dialog</p></dialog><script>mount()</script>',
+      '<p>Visible dialog</p>',
+    ],
+    [
+      'body content following a closed dialog',
+      '<dialog><p>Closed dialog</p></dialog><main><p>After dialog</p></main><script>mount()</script>',
+      '<p>Closed dialog</p><main><p>After dialog</p></main>',
+    ],
+    [
       'JSON-LD metadata',
       '<script type="application/ld+json">{"@context":"https://schema.org"}</script><main></main>',
       '<main></main>',
@@ -156,7 +175,7 @@ describe('built-in renderers', () => {
   });
 
   it.each([false, true])(
-    'counts body images as meaningful content but not images in header or nav (assetsAllowed=%s)',
+    'counts genuine body images as meaningful content but not chrome or placeholder images (assetsAllowed=%s)',
     (assetsAllowed) => {
       const body = renderRevision({
         filename: 'chart.html',
@@ -174,11 +193,24 @@ describe('built-in renderers', () => {
         ),
         assetsAllowed,
       });
+      const placeholders = renderRevision({
+        filename: 'placeholder.html',
+        mediaType: 'text/html',
+        bytes: bytes(
+          '<main><img alt="No src"><img src="   " alt="Blank src"></main><script>mount()</script>',
+        ),
+        assetsAllowed,
+      });
 
       expect(body.html).toContain('alt="Chart"');
       expect(body.diagnostics).toEqual([]);
       expect(chromeOnly.html).toContain('alt="Logo"');
       expect(chromeOnly.diagnostics).toEqual([
+        expect.objectContaining({ code: 'javascript_disabled' }),
+      ]);
+      expect(placeholders.html).toContain('alt="No src"');
+      expect(placeholders.html).toContain('alt="Blank src"');
+      expect(placeholders.diagnostics).toEqual([
         expect.objectContaining({ code: 'javascript_disabled' }),
       ]);
     },

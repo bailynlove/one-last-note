@@ -81,8 +81,12 @@ const shellHtml =
   "<!doctype html><style>main { color: teal; }</style><nav>Menu</nav><main id=\"app\"></main><script>document.getElementById('app').textContent='Report body';</script>";
 const titleShellHtml =
   '<html><head><title>Report</title></head><body><header>A</header><main></main><script>mount()</script></body></html>';
+const dialogShellHtml =
+  '<title>App</title><nav>Menu</nav><main id="app"></main><dialog><button>Close</button><img id="large"></dialog><script>mountApp()</script>';
 const staticHtml =
   '<!doctype html><header>Weekly report</header><nav>Menu</nav><main><h1>Report</h1><p>Static report body</p></main><script>window.analytics = true;</script>';
+const bodyImageHtml =
+  '<main><img src="https://example.com/chart.png" alt="Chart"></main><script>window.analytics = true;</script>';
 const warningPrefix = 'This HTML preview may be incomplete';
 const warningMessage = `${warningPrefix} because JavaScript is disabled. For a complete preview, try uploading a PDF or static HTML export.`;
 const assetModes = [
@@ -92,6 +96,11 @@ const assetModes = [
 const shellCases = [
   ['issue sample', shellHtml, '<nav>Menu</nav><main></main>'],
   ['nonempty header + title shell', titleShellHtml, 'Report<header>A</header><main></main>'],
+  [
+    'closed dialog + placeholder image',
+    dialogShellHtml,
+    'App<nav>Menu</nav><main></main>Close<img />',
+  ],
 ] as const;
 
 const note: Note = {
@@ -248,6 +257,20 @@ describe('HTML Reader preview warning', () => {
       expect(frame.source).not.toContain('<script');
       expect(frame.source).not.toContain('analytics');
       expect(html).toContain(assets ? 'Block external assets' : 'Load external assets');
+    },
+  );
+
+  it.each(assetModes)(
+    'does not warn for a real external body image with assets %s',
+    async (_mode, assets) => {
+      revisionBytes['rev-2'] = bodyImageHtml;
+      const html = await renderReader(assets ? { assets } : {});
+
+      expect(html).not.toContain(warningPrefix);
+      const frame = readerFrame(html);
+      expect(frame.source).toContain('alt="Chart"');
+      expect(frame.source).not.toContain('<script');
+      expect(frame.source).not.toContain('analytics');
     },
   );
 

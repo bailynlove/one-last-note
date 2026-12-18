@@ -106,27 +106,30 @@ function renderHtml(input: RendererInput): RendererResult {
   const source = new TextDecoder('utf-8').decode(input.bytes);
   let executableScript = false;
   let hasVisibleContent = false;
-  let chromeDepth = 0;
+  let ignoredDepth = 0;
   const html = sanitizeHtml(source, {
     ...sanitizeOptions(Boolean(input.assetsAllowed), false),
     onOpenTag: (name, attribs) => {
       if (name === 'script' && isExecutableScript(attribs.type)) {
         executableScript = true;
       }
-      if (name === 'img' && chromeDepth === 0) {
+      if (
+        ignoredDepth > 0 ||
+        previewChromeTags.has(name) ||
+        (name === 'dialog' && !('open' in attribs))
+      ) {
+        ignoredDepth += 1;
+      } else if (name === 'img' && attribs.src?.trim()) {
         hasVisibleContent = true;
       }
-      if (previewChromeTags.has(name)) {
-        chromeDepth += 1;
-      }
     },
-    onCloseTag: (name) => {
-      if (previewChromeTags.has(name)) {
-        chromeDepth = Math.max(0, chromeDepth - 1);
+    onCloseTag: () => {
+      if (ignoredDepth > 0) {
+        ignoredDepth -= 1;
       }
     },
     textFilter: (text) => {
-      if (chromeDepth === 0 && text.trim().length > 0) {
+      if (ignoredDepth === 0 && text.trim().length > 0) {
         hasVisibleContent = true;
       }
       return text;
