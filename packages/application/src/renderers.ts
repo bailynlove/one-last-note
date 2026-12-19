@@ -91,18 +91,67 @@ function renderMarkdown(input: RendererInput): RendererResult {
   };
 }
 
-function renderHtml(input: RendererInput): RendererResult {
-  const html = sanitizeHtml(
-    new TextDecoder('utf-8').decode(input.bytes),
-    sanitizeOptions(Boolean(input.assetsAllowed), false),
+const previewChromeTags = new Set(['header', 'nav', 'footer', 'head', 'title']);
+
+function isExecutableScript(type: string | undefined): boolean {
+  const essence = type?.split(';')[0]?.trim().toLowerCase();
+  return (
+    !essence ||
+    essence === 'module' ||
+    /^(?:text|application)\/(?:x-)?(?:java|ecma)script(?:1\.[0-5])?$/.test(essence)
   );
+}
+
+function renderHtml(input: RendererInput): RendererResult {
+  const source = new TextDecoder('utf-8').decode(input.bytes);
+  let executableScript = false;
+  let hasVisibleContent = false;
+  let ignoredDepth = 0;
+  const html = sanitizeHtml(source, {
+    ...sanitizeOptions(Boolean(input.assetsAllowed), false),
+    onOpenTag: (name, attribs) => {
+      if (name === 'script' && isExecutableScript(attribs.type)) {
+        executableScript = true;
+      }
+      if (
+        ignoredDepth > 0 ||
+        previewChromeTags.has(name) ||
+        (name === 'dialog' && !('open' in attribs))
+      ) {
+        ignoredDepth += 1;
+      } else if (name === 'img' && attribs.src?.trim()) {
+        hasVisibleContent = true;
+      }
+    },
+    onCloseTag: () => {
+      if (ignoredDepth > 0) {
+        ignoredDepth -= 1;
+      }
+    },
+    textFilter: (text) => {
+      if (ignoredDepth === 0 && text.trim().length > 0) {
+        hasVisibleContent = true;
+      }
+      return text;
+    },
+  });
+  const diagnostics =
+    executableScript && !hasVisibleContent
+      ? [
+          {
+            code: 'javascript_disabled',
+            message:
+              'This HTML preview may be incomplete because JavaScript is disabled. For a complete preview, try uploading a PDF or static HTML export.',
+          },
+        ]
+      : [];
   return {
     kind: 'html',
     html,
     text: sanitizeHtml(html, { allowedTags: [], allowedAttributes: {} }).trim(),
     contentSecurityPolicy: contentSecurityPolicy(Boolean(input.assetsAllowed)),
     assetPolicy: assetPolicy(input),
-    diagnostics: [],
+    diagnostics,
     selectable: true,
   };
 }

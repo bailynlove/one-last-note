@@ -197,6 +197,10 @@ export default async function NotePage({
       }
     }
   }
+  const previewWarning =
+    !extensionData && rendered?.kind === 'html'
+      ? rendered.diagnostics.find((diagnostic) => diagnostic.code === 'javascript_disabled')
+      : undefined;
   const markTypes = contextAssociation
     ? await listMarkTypes(token, contextAssociation.knowledgeBaseId)
     : { ok: false as const, detail: '' };
@@ -355,6 +359,17 @@ export default async function NotePage({
                 <Text as="p" className={`${styles.notice} ${styles.error}`} role="alert">
                   {query.error}
                 </Text>
+              ) : null}
+
+              {previewWarning ? (
+                <VStack className={styles.notice} gap={2} role="status">
+                  <Text as="p">{previewWarning.message}</Text>
+                  {downloadHref ? (
+                    <a className={readerStyles.textButton} href={downloadHref}>
+                      Download original
+                    </a>
+                  ) : null}
+                </VStack>
               ) : null}
 
               <ReaderSelection
